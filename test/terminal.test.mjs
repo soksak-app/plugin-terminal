@@ -5805,6 +5805,37 @@ test("a mouse result for an input that a disposed view sent is paired by the vie
   assert.doesNotMatch(String(replacement.getStatus("terminal.session").readFn().error), /unexpected mouse inputId/);
 });
 
+// P230 (docs/spec/acceptance.md): a result that reaches a closing view still answers its input, so the later results pair.
+test("a mouse result that arrives while its view is closing still answers its input", async () => {
+  const sidecar = createFakeSidecar();
+  const firstView = createFakeView();
+  const firstClosing = new AbortController();
+  await startTerminal({ view: firstView, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
+    sidecar, expose: createFakeExpose(), closing: firstClosing.signal, window: { TextEncoder } });
+  openSession(sidecar);
+  firstView._trigger("pointerdown", { button: 0, buttons: 1, pointerId: 4, clientX: 10, clientY: 12 });
+  await sidecar.until(() => sidecar.getMessages().filter(({ body }) => body.operation === "mouse").length >= 1);
+  const [downInput] = sidecar.getMessages().filter(({ body }) => body.operation === "mouse").map(({ body }) => body);
+  // The view closes while its mouse input waits for the result, and the result arrives before the view is disposed.
+  firstClosing.abort();
+  sidecar.triggerEvent("test-session", {
+    ...downInput, event: "mouse", modes: { click: false, drag: false, motion: true }, reported: true, written: true, bytes: "eA==",
+  });
+
+  const replacement = createFakeExpose();
+  const replacementView = createFakeView();
+  await startTerminal({ view: replacementView, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
+    sidecar, expose: replacement, closing: new AbortController().signal, window: { TextEncoder } });
+  openSession(sidecar);
+  replacementView._trigger("pointerdown", { button: 0, buttons: 1, pointerId: 5, clientX: 20, clientY: 12 });
+  await sidecar.until(() => sidecar.getMessages().filter(({ body }) => body.operation === "mouse").length >= 2);
+  const upInput = sidecar.getMessages().filter(({ body }) => body.operation === "mouse").map(({ body }) => body).at(-1);
+  sidecar.triggerEvent("test-session", {
+    ...upInput, event: "mouse", modes: { click: false, drag: false, motion: true }, reported: true, written: true, bytes: "eA==",
+  });
+  assert.doesNotMatch(String(replacement.getStatus("terminal.session").readFn().error), /unexpected mouse inputId/);
+});
+
 test("pointer diagnostics are opt-in, bounded, and report malformed actions", async () => {
   const expose = createFakeExpose();
   const sidecar = createFakeSidecar();

@@ -511,9 +511,10 @@ function terminalStateProblem({ state, source, sequence, exit }, change) {
 const isAbsolutePath = (value) => typeof value === "string" && value.startsWith("/") && !value.startsWith("//") &&
   !/^\/[A-Za-z]:/.test(value) && !value.includes("\u0000");
 
-// The mouse inputs of each surface that wait for their results, in sending order, by sidecar connection and surface. A view that
-// replaces another view of the surface on the same connection receives the results of the inputs that the replaced view sent, so the
-// record belongs to the connection and the surface and outlives each view; it goes with the connection.
+// The mouse inputs of each surface that wait for their results, in sending order, and the owner view that pairs their results, by sidecar
+// connection and surface. Every view of the surface receives each sidecar event, and a closed view keeps its subscription, so only the
+// owner pairs a result: a result is paired once, even when a closed view receives it. The record belongs to the connection and the
+// surface and outlives each view; it goes with the connection.
 const unansweredMouseInputs = new WeakMap();
 
 export async function startTerminal({ id, view, attachImage, detachRegions, sidecar, expose, theme,
@@ -1392,8 +1393,9 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   let pointerInputChain = Promise.resolve();
   if (!unansweredMouseInputs.has(sidecar)) unansweredMouseInputs.set(sidecar, new Map());
   const surfaceInputs = unansweredMouseInputs.get(sidecar);
-  if (!surfaceInputs.has(id)) surfaceInputs.set(id, new Map());
-  const mouseInputs = surfaceInputs.get(id);
+  if (!surfaceInputs.has(id)) surfaceInputs.set(id, { inputs: new Map(), owner: null });
+  const mouseRecord = surfaceInputs.get(id);
+  const mouseInputs = mouseRecord.inputs;
   // The selection update of the drag that waits for its turn in the chain. A later move of the drag inside the view changes its
   // point instead of queueing another update, so a drag whose replies are slow keeps one update waiting with the latest point. A
   // move outside the view is never merged: the sidecar scrolls the history by the overflow of each update.
@@ -2532,6 +2534,37 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   const closeSidecarWaits = () => endSidecarWaits(new DOMException("the view closed", "AbortError"));
   closing.addEventListener("abort", closeSidecarWaits, { once: true });
 
+  // Answers a mouse result with the owner view: it pairs the result with its oldest unanswered input (the sidecar answers each mouse
+  // input once, in sending order), and an open view shows the measurement. A closed owner pairs the result and shows nothing.
+  const answerMouse = (body) => {
+    notifyPointer({ kind: "pointer-result", body });
+    if (typeof body.inputId !== "string" || mouseInputs.keys().next().value !== body.inputId ||
+        mouseInputs.get(body.inputId) !== body.phase) {
+      reportInputError(new Error(`unexpected mouse inputId: ${String(body.inputId)}`));
+      return;
+    }
+    mouseInputs.delete(body.inputId);
+    if (closing.aborted) return;
+    const modes = body.modes;
+    if (!["down", "move", "up"].includes(body.phase) || !modes ||
+        !["click", "drag", "motion"].every((key) => typeof modes[key] === "boolean") ||
+        typeof body.reported !== "boolean" || typeof body.written !== "boolean" ||
+        (body.bytes !== null && typeof body.bytes !== "string")) {
+      reportInputError(new Error("invalid mouse measurement from sidecar"));
+      return;
+    }
+    session = { ...session, mouse: {
+      inputId: body.inputId,
+      phase: body.phase, x: body.x, y: body.y, pressed: body.pressed, shift: body.shift,
+      alt: body.alt, ctrl: body.ctrl, reported: body.reported, written: body.written,
+      modes, bytes: body.bytes, error: typeof body.error === "string" ? body.error : null,
+    }};
+    changed("session");
+    // 실패한 mouse 연산도 자기 inputId 의 결과로 답한다. 짝은 위에서 맞췄고, 실패는 입력 오류로 보인다.
+    if (typeof body.error === "string") reportInputError(new Error(body.error));
+  };
+  const owner = {};
+
   // 사이드카 메시지 수신
   const stopSidecar = await terminal.on(id, (body, cids) => {
     // A close can be waiting for its disable ACK after the view aborts.
@@ -2545,6 +2578,11 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
         screenWatchRegistered = body.enabled;
         endScreenWatchRequest();
       }
+      return;
+    }
+    // Mouse results are answered by the owner view only (see answerMouse), so a result is paired once.
+    if (body.event === "mouse") {
+      if (mouseRecord.owner === owner) answerMouse(body);
       return;
     }
     // The regions detach at the removal; an event after it would operate on a detached region.
@@ -2877,31 +2915,6 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       session = { ...session, theme: body.mode, background: typeof body.background === "string" ? body.background : null };
       resolveError("theme");
       changed("session");
-    } else if (body.event === "mouse") {
-      notifyPointer({ kind: "pointer-result", body });
-      if (typeof body.inputId !== "string" || mouseInputs.keys().next().value !== body.inputId ||
-          mouseInputs.get(body.inputId) !== body.phase) {
-        reportInputError(new Error(`unexpected mouse inputId: ${String(body.inputId)}`));
-        return;
-      }
-      mouseInputs.delete(body.inputId);
-      const modes = body.modes;
-      if (!["down", "move", "up"].includes(body.phase) || !modes ||
-          !["click", "drag", "motion"].every((key) => typeof modes[key] === "boolean") ||
-          typeof body.reported !== "boolean" || typeof body.written !== "boolean" ||
-          (body.bytes !== null && typeof body.bytes !== "string")) {
-        reportInputError(new Error("invalid mouse measurement from sidecar"));
-        return;
-      }
-      session = { ...session, mouse: {
-        inputId: body.inputId,
-        phase: body.phase, x: body.x, y: body.y, pressed: body.pressed, shift: body.shift,
-        alt: body.alt, ctrl: body.ctrl, reported: body.reported, written: body.written,
-        modes, bytes: body.bytes, error: typeof body.error === "string" ? body.error : null,
-      }};
-      changed("session");
-      // 실패한 mouse 연산도 자기 inputId 의 결과로 답한다. 짝은 위에서 맞췄고, 실패는 입력 오류로 보인다.
-      if (typeof body.error === "string") reportInputError(new Error(body.error));
     } else if (body.event === "pty.pending") {
       // 진단 측정의 답이다. 대신된 요청의 답은 버리고, 요청이 없으면 계약 위반이고 오류는 요청을 거절한다.
       if (replacedPtyReads.length > 0) {
@@ -3118,6 +3131,9 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       }
     }
   });
+  // The view owns the mouse results of the surface once its subscription is registered; the view it replaces still receives the
+  // results of its own inputs until then, so none is left unpaired.
+  mouseRecord.owner = owner;
 
   registerMessages();
   await rerunBootstrap();
