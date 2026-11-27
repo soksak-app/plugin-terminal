@@ -1,5 +1,6 @@
 # Changelog
 
+- P238: The `categories` declaration of the terminal category is held until a core release that carries F1216 exists, because core 0.0.60 refuses an unknown top-level `plugin.json` member.
 - P227: The page follows `core.sessions`, and after the owned session of its tab ends it sends no request for the tab; the end is shown once on the tab, and each later user input is refused with an error (docs/spec/owned-sessions.md, Session end).
 - P230: A mouse result that reaches a closing view is paired with its input, and only the view that subscribed last pairs the results of a surface, so a closed view no longer leaves an input that fails every later mouse result with `unexpected mouse inputId`. Red: the test `a mouse result that arrives while its view is closing still answers its input` failed with `unexpected mouse inputId`; Green: the mouse, pointer, selection, drag and remount tests pass 28 of 28.
 - P237: The version is 0.0.60, which releases P236.
