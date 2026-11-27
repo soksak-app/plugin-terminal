@@ -7346,6 +7346,41 @@ test("terminal.program-state names the program by the app of its records (P231)"
   assert.deepEqual(state.readFn(), { state: "idle", pid: null, app: "codex" });
 });
 
+// Two views of one session that is idle: the second view starts after the program records were emitted, as a second tab opened later or a
+// reload does. The sidecar holds the records of the session and answers each program.status.read with them, so the second view reads
+// the state that the first view received as events.
+test("a second view of an idle session reads the program state that the sidecar holds (F1171)", { timeout: 10000 }, async () => {
+  const base = createFakeSidecar({ answers: false });
+  const held = { records: [], notice: false, sequence: 0 };
+  // The replies of the program status reads, which the test awaits: a read is answered after its send resolves.
+  const replies = [];
+  const sidecar = {
+    ...base,
+    send: (id, body, cids) => {
+      const sent = base.send(id, body, cids).then(() => {
+        if (body.operation === "program.status.read") base.triggerEvent("test-session", { event: "program.status.current", ...held });
+      });
+      replies.push(sent);
+      return sent;
+    },
+  };
+  const first = createFakeExpose();
+  await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose: first, window: { TextEncoder } });
+  openSession(sidecar);
+  await Promise.all(replies);
+  Object.assign(held, { records: [programRecord("idle", null, "claude-code")], sequence: 1 });
+  sidecar.triggerEvent("test-session", { event: "program.status", ...held });
+  const firstState = first.getStatus("terminal.program-state");
+  assert.deepEqual(firstState.readFn(), { state: "idle", pid: null, app: "claude-code" }, "the first view after the record");
+
+  const second = createFakeExpose();
+  await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose: second, window: { TextEncoder } });
+  openSession(sidecar);
+  await Promise.all(replies);
+  assert.deepEqual(second.getStatus("terminal.program-state").readFn(), { state: "idle", pid: null, app: "claude-code" }, "the second view after its read of the sidecar");
+  assert.deepEqual(firstState.readFn(), { state: "idle", pid: null, app: "claude-code" }, "the first view is unchanged");
+});
+
 for (const { name, events, read, activity } of PROGRAM_CASES) {
   test(`terminal.program and terminal.activity follow the program status: ${name}`, { timeout: 10000 }, async () => {
     const terminal = await programTerminal();

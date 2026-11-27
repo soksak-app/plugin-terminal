@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P239: 같은 idle session의 두 번째 view는 sidecar가 가진 program state를 읽는다(core F1171). test는 page가 열릴 때 보내는 program status read를 고정하며, page code는 바뀌지 않는다.
 - P238: terminal category 선언은 F1216을 담은 core release가 나올 때까지 보류한다. core 0.0.60은 알 수 없는 최상위 `plugin.json` 멤버를 거부한다.
 - P227: page가 `core.sessions`를 따라가며, tab의 owned session이 끝나면 그 tab의 요청을 보내지 않는다. 끝남은 tab에 한 번 보이고, 이후 사용자 입력은 오류로 거절한다(docs/spec/owned-sessions.md, Session end).
 - P230: 닫히는 view에 도착한 mouse 결과도 그 input과 짝짓고, surface의 결과는 가장 나중에 구독한 view만 짝짓는다. 그래서 닫힌 view가 남긴 input 때문에 이후의 모든 mouse 결과가 `unexpected mouse inputId`로 실패하는 일이 없다. Red: 테스트 `a mouse result that arrives while its view is closing still answers its input`가 `unexpected mouse inputId`로 실패했다. Green: mouse, pointer, selection, drag, remount 테스트가 28개 중 28개 통과한다.
