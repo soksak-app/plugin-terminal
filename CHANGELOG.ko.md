@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P227: page가 `core.sessions`를 따라가며, tab의 owned session이 끝나면 그 tab의 요청을 보내지 않는다. 끝남은 tab에 한 번 보이고, 이후 사용자 입력은 오류로 거절한다(docs/spec/owned-sessions.md, Session end).
 - P230: 닫히는 view에 도착한 mouse 결과도 그 input과 짝짓고, surface의 결과는 가장 나중에 구독한 view만 짝짓는다. 그래서 닫힌 view가 남긴 input 때문에 이후의 모든 mouse 결과가 `unexpected mouse inputId`로 실패하는 일이 없다. Red: 테스트 `a mouse result that arrives while its view is closing still answers its input`가 `unexpected mouse inputId`로 실패했다. Green: mouse, pointer, selection, drag, remount 테스트가 28개 중 28개 통과한다.
 - P237: version은 0.0.60이며 P236을 release한다.
 - P236: view의 mount 실패는 그 탭의 오류라서 탭의 toast가 이유와 함께 보인다(core F1190). Red: `test/module.test.mjs`의 `the view page reports a failed sidecar startup and releases its composition` test가 `the failed mount is not only a log record`로 실패했다. `mountPage`가 실패를 `runtime.error`로만 보고했기 때문이다. Green: `mountPage`는 `terminal mount failed: <reason>`을 `tab.error`로 보고한다. `npm test`가 533개 중 533개 통과하고 `make check`가 통과한다.

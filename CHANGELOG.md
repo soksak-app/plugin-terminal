@@ -1,5 +1,6 @@
 # Changelog
 
+- P227: The page follows `core.sessions`, and after the owned session of its tab ends it sends no request for the tab; the end is shown once on the tab, and each later user input is refused with an error (docs/spec/owned-sessions.md, Session end).
 - P230: A mouse result that reaches a closing view is paired with its input, and only the view that subscribed last pairs the results of a surface, so a closed view no longer leaves an input that fails every later mouse result with `unexpected mouse inputId`. Red: the test `a mouse result that arrives while its view is closing still answers its input` failed with `unexpected mouse inputId`; Green: the mouse, pointer, selection, drag and remount tests pass 28 of 28.
 - P237: The version is 0.0.60, which releases P236.
 - P236: A failed mount of the view is the error of its tab, so the toast of the tab shows it with its reason (core F1190). Red: the test `the view page reports a failed sidecar startup and releases its composition` in `test/module.test.mjs` failed with `the failed mount is not only a log record`, because `mountPage` reported the failure only through `runtime.error`. Green: `mountPage` reports `terminal mount failed: <reason>` through `tab.error`; `npm test` passes 533 of 533, and `make check` passes.

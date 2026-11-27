@@ -27,6 +27,12 @@ sidecar의 규칙과 응답은 sidecar 명세(`docs/spec/vt-core.ko.md`, 절 Own
 
 owner surface의 view도 sidecar subscription으로 owner event `session.program`을 받는다. core는 그 event를 `core.sessions`에 읽는다. view는 상태를 바꾸지 않는 명시적 branch로 그것을 처리한다. tab의 program state는 OSC 7501 record에서만 오기 때문이다(core `docs/spec/terminal-state.md`). view는 그 event를 `terminal.session`의 `unsupported`에 나열하지 않는다.
 
+## 세션 종료
+
+세션이 끝날 때 사이드카는 그 세션을 붙인 탭에 이벤트를 보내지 않으므로, view는 core의 상태 `core.sessions`를 따른다. core는 세션이 끝나면 그 세션을 이 상태에서 제거한다(`docs/spec/plugins.md#owned-sessions`). view는 런타임의 상태 watch로 이 상태를 읽고, 자기가 보이는 세션을 값이 나열하면 그 세션이 있는 것으로 기록한다. 이후 값이 그 세션을 나열하지 않으면 세션이 끝난 것이다. view는 세션을 끝난 것으로 표시하고, 기다리던 입력을 지우며, 끝남을 `terminal session <id> has ended`로 탭의 오류 표시에 한 번 알린다.
+
+끝난 뒤 view는 탭의 surface로 어떤 요청도 보내지 않으며, 사이드카가 이미 surface를 닫았으므로 `close`도 보내지 않는다. 그 뒤의 설정 변경, 테마 변경, 글꼴 변경, 커서 정책 변경은 page에만 적용되며 아무것도 보내지 않고 오류를 보이지 않는다. 그 뒤의 사용자 입력만 `terminal session <id> has ended` 오류로 거절되며, 이 오류는 탭의 오류 표시에 나타나고 보내지 않는다. 사용자 입력만 오류로 거절된다. 이 종료는 탭에 대해 최종적이다. 종료 뒤의 attach나 bootstrap은 아무것도 보내지 않는다.
+
 ## 미결 결정
 
 - 이 명세에는 없다. attach 요청에는 font가 없으며, view의 font는 configure로 session에 전달된다.

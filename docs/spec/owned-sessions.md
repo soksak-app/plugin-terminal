@@ -25,6 +25,12 @@ A tab shows an owned session with `core.layout.open {card, plugin, params: {sess
 
 The sidecar's rules and replies are in its own specification (`docs/spec/vt-core.md`, section Owned session operations).
 
+## Session end
+
+The sidecar sends no event to the tab of an attached session when the session ends, so the view follows the status `core.sessions` of core (`docs/spec/plugins.md#owned-sessions`), which removes a session when it ends. The view watches that status with the runtime status watch and records the session that it shows as present when a value lists it. When a later value of the status no longer lists that session, the session has ended. The view then marks the session as ended, clears the input that waits for it, and shows the end once through the error display of the tab as `terminal session <id> has ended`.
+
+After the end the view sends no request on the surface of its tab, and it does not send a `close`, because the sidecar already closed the surface with the session. A later settings change, theme change, font change or cursor policy change applies to the page only: it sends nothing and shows no error. A later user input is refused with the error `terminal session <id> has ended`, which the error display of the tab shows, and it is not sent. Only a user input is refused with an error. The end is final for the tab: an attach or a bootstrap after the end sends nothing.
+
 The view of the owner surface also receives the owner event `session.program` through its sidecar subscription. Core reads that event for `core.sessions`; the view handles it by an explicit branch that changes no state, because the program state of a tab comes from OSC 7501 records only (core `docs/spec/terminal-state.md`), and it does not list the event in `unsupported` of `terminal.session`.
 
 ## Open decisions

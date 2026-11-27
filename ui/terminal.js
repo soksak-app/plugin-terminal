@@ -693,8 +693,13 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
 
   // 터미널 사이드카가 이 표면의 VT 세션을 실행한다. 보내는 모든 메시지는 본문 전체와 결과를, 받는 모든 이벤트는 본문 전체를
   // trace 로 남긴다(docs/spec/diagnostics.md).
+  // The message of the end of an owned session that the tab shows, or null while none ended. An ended owned session takes no request
+  // of its tab (docs/spec/owned-sessions.md#session-end).
+  let endedSession = null;
   const terminal = {
     async send(surface, body, cids = []) {
+      // A request of a tab whose owned session ended is refused here, so no request reaches the sidecar after the end.
+      if (endedSession !== null) throw new Error(`${endedSession}: ${String(body?.operation ?? "request")} is not sent`);
       runtime.log.debug("send", () => ({ body }), { cids });
       const started = performance.now();
       const micros = () => Math.round((performance.now() - started) * 1000);
@@ -924,12 +929,16 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // (docs/spec/terminal-runtime.md). 색의 검사는 사이드카가 한다.
   const setTheme = async (mode, tokens = {}) => {
     if (mode !== "dark" && mode !== "light") throw new Error(`terminal theme mode is invalid: ${String(mode)}`);
+    // An ended owned session takes no request; the theme applies to the page only (docs/spec/owned-sessions.md#session-end).
+    if (endedSession !== null) return;
     await terminal.send(id, { operation: "theme", mode, background: tokens["--card"],
       foreground: tokens["--fg"], cursor: tokens["--fg"], selection: tokens["--rail"] });
   };
   // terminal.cursor 는 사이드카가 정책을 적용하고 다시 그린 뒤 보내는 cursor 응답으로 바뀐다.
   const setCursorPolicy = async (value) => {
     const policy = normalizeCursorPolicy(value);
+    // An ended owned session takes no request; the policy applies to the page only (docs/spec/owned-sessions.md#session-end).
+    if (endedSession !== null) return policy;
     await terminal.send(id, { operation: "cursor", ...policy });
     return policy;
   };
@@ -944,6 +953,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   let lastTheme = null;
   const sendFont = async () => {
     if (fontFamily === null) return;
+    // An ended owned session takes no request; the font applies to the page only (docs/spec/owned-sessions.md#session-end).
+    if (endedSession !== null) return;
     const size = BASE_FONT_SIZE * textFactor;
     if (requested?.family === fontFamily && requested?.size === size) return;
     requested = { family: fontFamily, size };
@@ -1176,6 +1187,12 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   };
 
   const enqueueInput = (entry, cids = [], caller = false) => {
+    // The input of an ended owned session is refused with its error, shown through the error display of the tab, and not sent.
+    if (endedSession !== null) {
+      const error = new SessionFailure(endedSession);
+      reportInputError(error);
+      return Promise.reject(error);
+    }
     const input = inputBody(entry);
     notifyInput({ kind: "terminal-input", input, cids });
     // The trace records each input with every field that it carries, the text included, and whether it waits for the session.
@@ -1194,7 +1211,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
 
   // A caller waits for the answer of its input, so its input ends when no event will open the session. Typed input has no caller
   // and stays queued for the session that opens later.
-  const callerInput = (entry) => (sessionFailure === null
+  const callerInput = (entry) => (sessionFailure === null || endedSession !== null
     ? enqueueInput(entry, [], true)
     : Promise.reject(new SessionFailure(sessionFailure)));
 
@@ -1242,6 +1259,22 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     runtime.log.info("input.unanswered.resent", { count: held.length });
     inputQueue.splice(0, 0, ...held.map(refusedEntry));
     refusedInputs += held.length;
+  };
+
+  // Ends the owned session that the tab shows: the sidecar closed its surface with the session, so the tab sends no request again.
+  // Input that waited for the session is refused with the end, which the error display of the tab shows.
+  const endOwnedSession = () => {
+    if (endedSession !== null) return;
+    endedSession = `terminal session ${ownedSession} has ended`;
+    discardUnanswered("session-ended");
+    session = { ...session, exited: true, inputHeld: null };
+    // The end is shown once, through the error display of the tab; later settings changes apply to the page only.
+    setError("session", endedSession);
+    changed("session");
+    const pending = inputQueue.splice(0);
+    if (pending.length > 0) reportInputError(new SessionFailure(endedSession));
+    for (const item of pending) item.reject(new SessionFailure(endedSession));
+    runtime.log.info("session.ended", { session: ownedSession, refused: pending.length });
   };
 
   const flushInputQueue = () => {
@@ -3135,6 +3168,21 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // results of its own inputs until then, so none is left unpaired.
   mouseRecord.owner = owner;
 
+  // The owned session ends without an event on the surface of its tab: core removes the session from core.sessions at its end
+  // (docs/spec/plugins.md#owned-sessions). The page marks the session ended when a value that listed it no longer lists it.
+  if (ownedSession !== null) {
+    let listed = false;
+    const stopSessions = runtime.status.watch("core.sessions", (value) => {
+      if (!Array.isArray(value)) return;
+      if (value.some((item) => item?.session === ownedSession)) {
+        listed = true;
+      } else if (listed) {
+        endOwnedSession();
+      }
+    });
+    closing.addEventListener("abort", stopSessions, { once: true });
+  }
+
   registerMessages();
   await rerunBootstrap();
 
@@ -3200,7 +3248,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     await detachRegions();
     endCopyWaits();
     runtime.log.info("close", {});
-    await terminal.send(id, { operation: "close" });
+    // An ended owned session has no request left: the sidecar closed its surface with the session.
+    if (endedSession === null) await terminal.send(id, { operation: "close" });
     // The answer of the close ends the session, so its status states the end without an exit event.
     discardUnanswered("session-closed");
     session = { ...session, exited: true, inputHeld: null };

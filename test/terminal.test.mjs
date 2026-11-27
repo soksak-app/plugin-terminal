@@ -858,6 +858,7 @@ test("a tab whose start parameters name an owned session attaches to it and open
     sidecar: fakeSidecar, expose: createFakeExpose(),
     tab: { title() {}, footer() {}, directory() {}, notify() {}, error() {}, params: { session: "owned-1" } },
     settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
+    runtime: { ...capturedLog().runtime, status: { watch: () => () => {} } },
     window: { TextEncoder },
   });
   const operations = fakeSidecar.getMessages().map(({ body }) => body.operation);
@@ -874,6 +875,7 @@ test("a refused attach of an owned session fails the terminal with the sidecar r
     sidecar: fakeSidecar, expose: createFakeExpose(),
     tab: { title() {}, footer() {}, directory() {}, notify() {}, error() {}, params: { session: "owned-1" } },
     settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
+    runtime: { ...capturedLog().runtime, status: { watch: () => () => {} } },
     window: { TextEncoder },
   }), /attach owned-1: session owned-1 is shown by surface other/);
 });
@@ -4487,6 +4489,50 @@ test("input refused by a session that ended is an error and is not sent again", 
   assert.equal(expose.getStatus("terminal.session").readFn().error, "Session not open");
   assert.equal(sidecar.getMessages().filter(({ body }) => body.operation === "paste" || body.operation === "open").length, 1,
     "the ended session is not reopened and the input is not sent again");
+});
+
+test("an owned session that ends sends no request of its tab, and each later input is refused through the tab error (P227)", { timeout: 10000 }, async () => {
+  FakeResizeObserver.reset();
+  const log = capturedLog();
+  // core.sessions is followed through the status watch of the runtime; sessions(value) delivers its value to the watch.
+  const sessionWatches = new Set();
+  const sessions = (value) => { for (const listener of sessionWatches) listener(value); };
+  const statusWatch = (name, listener) => {
+    assert.equal(name, "core.sessions", "an owned-session tab follows core.sessions");
+    sessionWatches.add(listener);
+    return () => sessionWatches.delete(listener);
+  };
+  const sidecar = createFakeSidecar({ attach: (body) => ({ session: body.session, attached: true }) });
+  const expose = createFakeExpose();
+  const tabErrors = [];
+  let settingsListener = null;
+  await startTerminal({
+    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
+    sidecar, expose,
+    tab: { title() {}, footer() {}, directory() {}, notify() {}, error: (text) => tabErrors.push(text), params: { session: "owned-1" } },
+    settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: (listener) => { settingsListener = listener; return () => {}; } },
+    runtime: { ...log.runtime, status: { watch: statusWatch } },
+    window: { TextEncoder },
+  });
+  sessions([{ session: "owned-1", plugin: "@soksak/terminal", owner: "test-session", shownBy: "test-session", program: null, params: null }]);
+  sessions([]);
+  const sentAfterEnd = sidecar.getMessages().length;
+  // The end is shown once through the error display of the tab.
+  assert.deepEqual(tabErrors, ["terminal session owned-1 has ended"], "the end is shown once through the tab error");
+
+  // A setting change applies to the page only: it sends nothing and shows no error.
+  settingsListener({ ...SHELL_SETTINGS.read(), shell: "login", "cursor.shape": "underline" });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(sidecar.getMessages().slice(sentAfterEnd).map(({ body }) => body.operation), [],
+    "a setting change after the end sends no request of the ended owned session");
+  assert.deepEqual(tabErrors, ["terminal session owned-1 has ended"], "a setting change after the end shows no error");
+
+  // Only a user input is refused, and the refusal is an error of the tab.
+  await assert.rejects(expose.getCommand("terminal.input")({ bytes: "late" }), /owned-1 has ended/);
+  assert.deepEqual(sidecar.getMessages().slice(sentAfterEnd).map(({ body }) => body.operation), [],
+    "the refused input is not sent to the ended owned session");
+  assert.ok(tabErrors.some((text) => text.includes("owned-1 has ended")), "the refused input is an error of the tab");
+  assert.equal(expose.getStatus("terminal.session").readFn().exited, true, "the session is ended");
 });
 
 // Each answer of a service names the cids of its request (core docs/spec/sidecars.md#protocol), so the fake that answers nothing is a
