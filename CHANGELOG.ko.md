@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P206-1: 인수 검사는 `roles.json`을 core의 host가 읽는 형식 3과 빈 `files` 목록으로 쓴다(core F1063-2). 쓰는 코드는 `acceptance/roles-file.mjs`이며, `test/roles-file.test.mjs`가 확인한다. Red: `actual: 2, expected: 3`으로 실패했고, Green에서 `test/`가 537/537 통과한다.
 - P239: 같은 idle session의 두 번째 view는 sidecar가 가진 program state를 읽는다(core F1171). test는 page가 열릴 때 보내는 program status read를 고정하며, page code는 바뀌지 않는다.
 - P238: terminal category 선언은 F1216을 담은 core release가 나올 때까지 보류한다. core 0.0.60은 알 수 없는 최상위 `plugin.json` 멤버를 거부한다.
 - P227: page가 `core.sessions`를 따라가며, tab의 owned session이 끝나면 그 tab의 요청을 보내지 않는다. 끝남은 tab에 한 번 보이고, 이후 사용자 입력은 오류로 거절한다(docs/spec/owned-sessions.md, Session end).

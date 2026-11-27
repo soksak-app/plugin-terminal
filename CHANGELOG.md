@@ -1,5 +1,6 @@
 # Changelog
 
+- P206-1: The acceptance writes `roles.json` in format 3 with an empty `files` list, the format that the hosts of core read (core F1063-2). The writer is `acceptance/roles-file.mjs`, which `test/roles-file.test.mjs` checks: Red failed with `actual: 2, expected: 3`; Green passes, and `test/` passes 537 of 537.
 - P239: A second view of an idle session reads the program state that the sidecar holds (core F1171). The test pins the program status read that the page sends at open; the page code is unchanged.
 - P238: The `categories` declaration of the terminal category is held until a core release that carries F1216 exists, because core 0.0.60 refuses an unknown top-level `plugin.json` member.
 - P227: The page follows `core.sessions`, and after the owned session of its tab ends it sends no request for the tab; the end is shown once on the tab, and each later user input is refused with an error (docs/spec/owned-sessions.md, Session end).

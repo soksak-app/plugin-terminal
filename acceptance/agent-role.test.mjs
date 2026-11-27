@@ -18,6 +18,8 @@ import { currentEventOffsets, untilEventLine } from "@soksak/window-check/event-
 import { APPS, open, prepareFixture } from "@soksak/window-check/app.mjs";
 import { fresh, reading } from "@soksak/window-check/start.mjs";
 
+import { rolesDocument } from "./roles-file.mjs";
+
 const PLUGIN = "terminal";
 const ROLE = "acceptance-role";
 const LIMIT = 300000;
@@ -33,15 +35,12 @@ const isFirstMessage = (line) => line.includes(` ${FIRST_MESSAGE_RECORD}: `) && 
 
 /** The definition of the role with a nonce of the run, which the agent can read only from the role file. */
 const definition = (nonce) => `Acceptance nonce ${nonce}. Answer every request with the words of the role file.`;
-/** The Korean translation of the definition, the member `ko` that format 2 of roles.json requires. */
+/** The Korean translation of the definition, the member `ko` that roles.json requires. */
 const definitionKo = (nonce) => `수용 검사 nonce ${nonce}. 모든 요청에 role 파일의 말로 답한다.`;
 
-/**
- * Writes roles.json of the configuration directory with the role, its text and its Korean translation, in format 2 of core
- * docs/spec/agent-roles.md#role-definitions.
- */
+/** Writes roles.json of the configuration directory with the role, its text and its Korean translation (rolesDocument). */
 function writeRoles(configDir, text, ko) {
-  writeFileSync(join(configDir, "roles.json"), `${JSON.stringify({ format: 2, roles: { [ROLE]: { text, ko } } })}\n`);
+  writeFileSync(join(configDir, "roles.json"), `${JSON.stringify(rolesDocument(ROLE, text, ko))}\n`);
 }
 
 /** Fails with `command not found: <program>` when the program is not on the PATH of the check. */
