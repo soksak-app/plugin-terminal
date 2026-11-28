@@ -408,22 +408,6 @@ function createFakeExpose({ followScreen = true } = {}) {
   };
 }
 
-test("native image errors remain visible after later session state updates", async () => {
-  const attach = createFakeAttachImage();
-  const sidecar = createFakeSidecar();
-  const expose = createFakeExpose();
-  let region;
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar, expose,
-    window: { TextEncoder },
-  });
-  openSession(sidecar);
-  region._trigger("error", { reason: "size" });
-  assert.equal(expose.getStatus("terminal.session").readFn().error, "native image: size");
-  openSession(sidecar);
-  assert.equal(expose.getStatus("terminal.session").readFn().error, "native image: size");
-});
-
 /** 오류 수명 검사용 터미널. 세션을 연 뒤 영역, 사이드카, 공개 항목을 반환한다. */
 // 설정이 보내는 글꼴과 커서 정책을 뺀 세션 메시지. 글꼴과 커서 메시지는 각자의 테스트가 검사한다.
 // The session requests without the font, cursor and screen read messages of the bootstrap.

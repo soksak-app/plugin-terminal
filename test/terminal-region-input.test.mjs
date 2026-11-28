@@ -555,3 +555,13 @@ test("the trace records one native input transaction with its actions and final 
   const ime = view.events.filter(({ event }) => event === "ime").map(({ fields }) => JSON.parse(JSON.stringify(fields)));
   assert.deepEqual(ime, [{ kind: "native-input", input: { actions: transaction.actions, preedit: transaction.preedit, errors: [] }, cids: transaction.cids }]);
 });
+
+test("native image errors remain visible after later session state updates", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  view.composition.listeners.error({ reason: "size" });
+  await view.settled();
+  assert.equal((await view.exposure.read("terminal.session")).error, "native image: size");
+  await sidecarState(view, OPEN_STATE);
+  assert.equal((await view.exposure.read("terminal.session")).error, "native image: size", "a later state update keeps the native image error");
+});
