@@ -351,6 +351,15 @@
           "shell": {
             "type": "string"
           },
+          "program": {
+            "type": "string"
+          },
+          "args": {
+            "type": "array"
+          },
+          "environment": {
+            "type": "integer"
+          },
           "directory": {
             "type": [
               "string",
@@ -359,11 +368,23 @@
           }
         },
         "required": [
-          "shell",
-          "directory"
+          "directory",
+          "environment"
         ]
       },
-      "description": "The terminal asks the sidecar to open its session with the shell and the working directory."
+      "description": "The terminal asks the sidecar to open its session with the shell or the program with its arguments, the count of the variables of its environment and the working directory. The variables are never written."
+    },
+    "plugin.terminal.session.handle.expired": {
+      "layer": "plugin",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "description": "A staged session handle was not redeemed within its lifetime, and the page removed it. The record names no handle and no variable."
     },
     "plugin.terminal.close": {
       "layer": "plugin",

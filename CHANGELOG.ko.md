@@ -1,6 +1,8 @@
 # 변경 기록
 
 - P242: P240 의 설정 선언 이후 단위 테스트가 다시 통과한다. 테스트는 선언된 항목의 기본값과 `min`/`max` 를 읽고, 가짜 페이지는 이벤트 대상이며, 세션 핸들의 페이지 종료 처리는 `startTerminal` 의 window 를 쓰고, `ui/session-handles.js` 는 `package.json` `files` 에 선언된다.
+- P243: terminal 테스트는 startTerminal에 손으로 만든 이벤트 대상 객체 대신 jsdom의 실제 DOM window를 준다. 페이지 종료 테스트는 그 window에 pagehide를 보낸다.
+- P244: terminal events는 쓰는 필드(program 또는 shell, 인자, 환경 개수, directory)를 가진 `session.open`과 record `session.handle.expired`를 선언한다.
 - P241: 탭은 일회용 핸들의 변수로 프로그램을 시작한다. 시작 매개변수의 `handle`은 스테이지된 변수를 open 요청의 `env`로 리딤하고, open 로그 기록은 변수 개수만 담는다. 핸들 저장소는 표면 종료와 페이지 언로드에서 지워지며, 스테이지된 핸들은 60초 뒤 만료된다. 스테이지 명령은 아직 선언되지 않았다.
 - P136: window check 가 기본 실행의 emulated input 으로 terminal 을 구동한다. core F756 이 real-input tier 를 제거해서 `e2e/real` 의 real-input check 와 `test-app-real` target 을 제거했다. frame 픽셀을 읽는 check 는 helper(`frames`, `pixel`, `readFrame`, `cropViewPixels`)와 함께 제거했다. window-check 0.0.51 이 이들을 더 export 하지 않기 때문이다(core F746). process check 는 `process-group.mjs` 의 `processTable` 로 pid 에 따라 terminal service 와 그 child 를 읽고, table 이 command 를 갖지 않으므로 command line 일치를 쓰지 않는다. frame 기하 benchmark 는 helper 와 함께 제거했다. P230: pointer trace 를 켠 drag 선택 check 를 `e2e/terminal.test.mjs` 에 추가했다.
 - P141-1-3-1-3: pointerdown focus 시험과 끌기 선택 전체 gesture 시험을 실제 view page에서 `test/terminal-pointer-selection.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. jsdom에는 layout과 pointer capture가 없어서, 시험은 terminal element에 800 x 600 CSS 픽셀의 view 사각형과 pointer id를 기록하는 capture를 준다. 이를 읽는 page 코드는 바뀌지 않는다. Red: pointerdown 처리가 기본 동작을 막지 않게 하면 focus 시험이 실패하고, mouse up을 move로 보내면 끌기 시험이 실패한다. Green: 포인터 시험 파일이 2 of 2 통과하고, terminal, region, 포인터 시험 파일은 합쳐서 410 of 410 통과한다.

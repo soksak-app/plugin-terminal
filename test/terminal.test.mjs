@@ -7,7 +7,7 @@ import { applyScreenMessage, screenHash } from "./fixtures/plugin-api/screen-has
 import * as terminalDiagnostics from "../ui/terminal-diagnostics.js";
 import { screenMessage } from "./screen-message.mjs";
 import { settingDefaults } from "./fixtures/settings-items.mjs";
-import { fakePage } from "./fixtures/fake-page.mjs";
+import { pageWindow } from "./fixtures/page-window.mjs";
 import { changeMessage, firstMessage, rereadRequest } from "../ui/agent-role.js";
 
 const terminalManifest = JSON.parse(readFileSync(new URL("../plugin.json", import.meta.url), "utf8"));
@@ -422,7 +422,7 @@ async function errorTerminal() {
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar, expose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(sidecar);
   const error = () => expose.getStatus("terminal.session").readFn().error;
@@ -498,7 +498,7 @@ test("terminal.screen publishes sidecar output without polling or input commands
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   const status = expose.getStatus("terminal.screen");
   assert.ok(status);
@@ -544,7 +544,7 @@ async function startSubmitTerminal({ answers = true } = {}) {
     sidecar: fakeSidecar,
     expose: fakeExpose,
     scale: 1, runtime: capturedLog().runtime,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   openSession(fakeSidecar);
   const submit = fakeExpose.getCommand("terminal.submit");
@@ -618,7 +618,7 @@ test("terminal.paste reads explicit user text once and sends it as one paste req
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -659,7 +659,7 @@ test("a refused attach of an owned session fails the terminal with the sidecar r
     tab: { title() {}, footer() {}, directory() {}, notify() {}, error() {}, params: { session: "owned-1" } },
     settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
     runtime: { ...capturedLog().runtime, status: { watch: () => () => {} } },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   }), /attach owned-1: session owned-1 is shown by surface other/);
 });
 
@@ -698,7 +698,7 @@ test("terminal.paste waits for the copy of the released selection", async () => 
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   // 이벤트 수신자는 남기고 보낸 메시지만 비운다.
@@ -727,7 +727,7 @@ test("wheel input is sent as whole scroll lines at the pointer cell and the scre
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.getMessages().length = 0;
@@ -762,7 +762,7 @@ test("the trace records each wheel gesture with its deltas, the cell height and 
   const lines = [];
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(), window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    sidecar: fakeSidecar, expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(fakeSidecar);
   // A move smaller than a line sends nothing and is recorded with the carry that waits for the next move.
@@ -786,7 +786,7 @@ test("the scrollbar shows the scrollback position and dragging its thumb moves t
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, scrollbar: { track, thumb },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.getMessages().length = 0;
@@ -829,7 +829,7 @@ test("the scrollbar thumb ends at the bottom of the track at the newest output a
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), scrollbar: { track, thumb },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   // The history is at its limit and the terminal shows the newest output, so later events keep offset 0 and history 50.
@@ -850,7 +850,7 @@ test("the scrollbar thumb is placed relative to the track without a measured rec
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), scrollbar: { track, thumb },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerRaw("test-session", viewEvent({ scrollback: { offset: 10, history: 150, dropped: 0 } }));
@@ -867,7 +867,7 @@ test("the alternate screen shows no scrollbar, sends the wheel to the sidecar an
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), scrollbar: { track, thumb },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   // The primary screen keeps 150 lines of history and shows the newest output: 50 of 200 rows are visible.
@@ -901,7 +901,7 @@ test("scrollbar settings set the track background, thumb color, width, and shape
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, scrollbar: { track, thumb },
     settings: { read: () => values, on: (listener) => { notify = listener; return () => {}; } },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerRaw("test-session", viewEvent({ background: "#102030", scrollback: { offset: 0, history: 50, dropped: 0 } }));
@@ -933,7 +933,7 @@ test("padding settings inset the region on each side and show the terminal backg
     view, padding: strips, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, scrollbar: { track, thumb },
     settings: { read: () => values, on: (listener) => { notify = listener; return () => {}; } },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   const inset = () => [view.style.position, view.style.top, view.style.right, view.style.bottom, view.style.left];
   assert.deepEqual(inset(), ["absolute", "4px", "8px", "12px", "16px"]);
@@ -975,7 +975,7 @@ test("the scrollbar track and the padding follow the background of the view even
     view: Object.assign(createFakeView(), { style: {} }), padding: strips, detachRegions: async () => {},
     attachImage: createFakeAttachImage().function, sidecar: fakeSidecar, expose: fakeExpose, scrollbar: { track, thumb },
     settings: { read: () => values, on: () => () => {} },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   const painted = () => [track.style.background, ...Object.values(strips).map((strip) => strip.style.background)];
@@ -1016,7 +1016,7 @@ test("terminal.paste rejects an absent clipboard without sending input", async (
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1043,7 +1043,7 @@ test("terminal.paste sends the quoted local paths of file URLs without adding an
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1076,7 +1076,7 @@ test("terminal.paste persists a PNG and sends its owned shell path once", async 
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1101,7 +1101,7 @@ test("terminal.paste rejects malformed file URLs and unavailable PNG persistence
     await startTerminal({
       view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
       sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-      window: fakePage({ TextEncoder }),
+      window: pageWindow({ TextEncoder }),
     });
     openSession(fakeSidecar);
     fakeSidecar.reset();
@@ -1119,7 +1119,7 @@ test("terminal file drop sends the quoted local paths of its URLs as one non-exe
   await startTerminal({
     view: fakeView, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard: { read: async () => null },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1140,7 +1140,7 @@ test("terminal file drop rejects unsupported or malformed payloads without input
   await startTerminal({
     view: fakeView, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard: { read: async () => null },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1159,7 +1159,7 @@ test("program clipboard queries are explicitly denied and do not remain pending"
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard: { read: async () => "secret" },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -1182,7 +1182,7 @@ test("allowed program clipboard handles only text through the host capability", 
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, settings, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerEvent("test-session", { event: "clipboard.store", selection: "clipboard", text: "program copy" });
@@ -1218,7 +1218,7 @@ async function programClipboardTerminal(policy) {
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, settings, clipboard, tab, runtime,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   return { fakeSidecar, fakeExpose, outcomes };
@@ -1269,7 +1269,7 @@ test("user selection copy writes non-empty text independently of program clipboa
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -1286,7 +1286,7 @@ test("selection copy rejects non-user or empty payloads without writing", async 
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -1307,7 +1307,7 @@ test("a selection release without text is accepted without a copy or an error", 
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, clipboard,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -1326,7 +1326,7 @@ test("sidecar acknowledgements of selection and paste operations are not unsuppo
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -1345,7 +1345,7 @@ test("terminal.focus remains available as a command for the card", async () => {
   const fakeSidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose();
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -1386,7 +1386,7 @@ test("a fast drag whose replies are slow keeps one selection update waiting and 
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1416,7 +1416,7 @@ test("a failed pointer capture does not leave terminal selection ownership stuck
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1442,7 +1442,7 @@ test("terminal pointer gesture serializes selection commands when sidecar replie
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1468,7 +1468,7 @@ test("a lost pointer capture resets terminal drag ownership for the next card fo
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1496,7 +1496,7 @@ test("a lost capture that rejects release still permits the next idempotent drag
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1525,7 +1525,7 @@ test("a drag that leaves the view selects to the nearest edge point", async () =
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.getMessages().length = 0;
@@ -1562,7 +1562,7 @@ test("a drag past the top or the bottom edge sends its overflow, and each move o
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.getMessages().length = 0;
@@ -1601,7 +1601,7 @@ test("a drag that leaves the view at its pressed point starts the selection with
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.getMessages().length = 0;
@@ -1626,7 +1626,7 @@ test("a terminal click clears the selection with an empty selection at the press
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.reset();
@@ -1653,7 +1653,7 @@ test("terminal.focus command reports focus rejection through terminal.session", 
       region.focus = async () => { throw new Error("focus rejected"); };
       return region;
     },
-    sidecar: createFakeSidecar(), expose, window: fakePage({ TextEncoder }),
+    sidecar: createFakeSidecar(), expose, window: pageWindow({ TextEncoder }),
   });
 
   await assert.rejects(expose.getCommand("terminal.focus")(), /focus rejected/);
@@ -1664,7 +1664,7 @@ test("a cell of the screen names each attribute flag of the message that is set"
   const sidecar = createFakeSidecar();
   const expose = createFakeExpose();
   await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }) });
+    window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   const cell = (grapheme, attributes) => ({ grapheme, width: 1, fg: null, bg: null, attributes });
   // The flags of the screen hash (docs/spec/replay.md#screen-hash in core): bold 01, dim 02, italic 04, underline 08, blink 10,
@@ -1683,7 +1683,7 @@ test("a row of the screen keeps its blank cells and the continuation of a wide c
   const sidecar = createFakeSidecar();
   const expose = createFakeExpose();
   await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }) });
+    window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   sidecar.triggerEvent("test-session", { event: "screen", lines: [[{ ch: "A", width: 1 }, { width: 1 }, { width: 1 }, { ch: "B", width: 1 }, { ch: "한", width: 2 }, { width: 0 }]] });
   const [row] = expose.heldScreen();
@@ -1698,7 +1698,7 @@ test("terminal.screen.read sends request and returns lines on screen event", asy
   const fakeSidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose();
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -1748,7 +1748,7 @@ async function startScreenReadTerminal() {
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
   const read = (event) => {
@@ -1843,7 +1843,7 @@ test("terminal.image.inline.delete sends one explicit owned-image deletion", asy
   const sidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose();
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -1874,7 +1874,7 @@ test("open is independent of DOM element size", async () => {
   // 초기 크기가 0인 view를 만든다
   const fakeView = Object.assign(createFakeView(), { clientWidth: 0, clientHeight: 0 });
 
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -1914,7 +1914,7 @@ test("DOM resize never sends terminal raster messages", async () => {
   const fakeSidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose();
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -1989,7 +1989,7 @@ test("inline image display and deletion are observable through terminal.session"
     sidecar: fakeSidecar,
     expose: fakeExpose,
     scale: 1,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   const status = fakeExpose.getStatus("terminal.session");
   fakeSidecar.triggerEvent("test-session", { event: "image.inline", command: "display", name: "plot" });
@@ -2013,7 +2013,7 @@ test("screen events publish the raw cursor and move the input-method caret to it
     sidecar: fakeSidecar,
     expose,
     scale: 1,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
   openSession(fakeSidecar);
@@ -2053,7 +2053,7 @@ test("a view event publishes the cursor of its frame, moves the input-method car
     sidecar: fakeSidecar,
     expose,
     scale: 1,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
   openSession(fakeSidecar);
@@ -2087,7 +2087,7 @@ async function startWatchedScreen(options, overrides = {}) {
   const terminal = await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose, scale: 1,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
     ...overrides,
   });
   FakeResizeObserver.triggerAll();
@@ -2294,7 +2294,7 @@ test("screen rejects a missing caret before changing screen and cursor status", 
   const fakeExpose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose, window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: fakeExpose, window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -2317,7 +2317,7 @@ test("screen rejects an out-of-grid caret before changing screen and cursor stat
   const fakeExpose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose, window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: fakeExpose, window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -2345,7 +2345,7 @@ test("screen with a null caret publishes null without moving the native caret", 
       regionReference = fakeAttachImage.function(view, name, sidecar);
       return regionReference;
     },
-    sidecar: fakeSidecar, expose: fakeExpose, window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: fakeExpose, window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   const initialCaret = regionReference._caret;
@@ -2365,7 +2365,7 @@ test("a sidecar state with an invalid markedRange does not open the session or f
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: fakeAttachImage.function,
     sidecar: fakeSidecar, expose,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
 
@@ -2423,7 +2423,7 @@ test("a terminal without a diagnostic module registers no diagnostic entries", a
     sidecar: createFakeSidecar(),
     expose,
     scale: 1,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   assert.equal(expose.getCommand("terminal.compose.update"), undefined);
   assert.equal(expose.getCommand("terminal.ime.trace"), undefined);
@@ -2440,7 +2440,7 @@ test("cursor state exposes typed shape and blink policy without a caret fallback
     view: createFakeView(),
     detachRegions: async () => {}, attachImage: (view, name, sidecar) => (regionReference = fakeAttachImage.function(view, name, sidecar)),
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -2468,7 +2468,7 @@ test("the drawn cursor follows the screen event while the policy shape stays", a
     view: createFakeView(),
     detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerEvent("test-session", {
@@ -2493,7 +2493,7 @@ test("terminal.cursor publishes the screen frame with its cursor and preserves s
     view: createFakeView(),
     detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -2526,7 +2526,7 @@ test("terminal.cursor publishes the public screen frame with its preedit atomica
     view: createFakeView(),
     detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -2558,7 +2558,7 @@ test("screen renderer metadata is required, nullable, frame-bound, and validated
   const fakeExpose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose, window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: fakeExpose, window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   const cursorStatus = fakeExpose.getStatus("terminal.cursor");
@@ -2643,7 +2643,7 @@ test("screen render preserves raw CoreText overhang and rejects invalid glyph bo
   const fakeExpose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose, window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: fakeExpose, window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   const cursorStatus = fakeExpose.getStatus("terminal.cursor");
@@ -2680,7 +2680,7 @@ test("screen render rejects negative absolute cursor rectangles atomically", asy
   const fakeExpose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose, window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: fakeExpose, window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   const cursorStatus = fakeExpose.getStatus("terminal.cursor");
@@ -2708,7 +2708,7 @@ test("terminal.cursor clears the frame when a state event updates its cursor", a
     view: createFakeView(),
     detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -2737,7 +2737,7 @@ test("terminal.cursor rejects a screen frame on a state event without mutating s
     view: createFakeView(),
     detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
 
@@ -2775,7 +2775,7 @@ test("an OSC 22 pointer event sets the view cursor and the session pointer", asy
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerEvent("test-session", { event: "pointer", shape: "crosshair" });
@@ -2794,7 +2794,7 @@ test("a mouse cursor dirty event re-applies the view pointer without an unknown 
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }), runtime: log.runtime,
+    window: pageWindow({ TextEncoder }), runtime: log.runtime,
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerEvent("test-session", { event: "pointer", shape: "crosshair" });
@@ -2815,7 +2815,7 @@ test("the owner event session.program is no unsupported sidecar event, and the p
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }), runtime: log.runtime,
+    window: pageWindow({ TextEncoder }), runtime: log.runtime,
   });
   openSession(fakeSidecar);
   const before = fakeExpose.getStatus("terminal.program-state").readFn();
@@ -2836,7 +2836,7 @@ test("the event cursor.blinking is no unsupported sidecar event, because the nex
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }), runtime: log.runtime,
+    window: pageWindow({ TextEncoder }), runtime: log.runtime,
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerEvent("test-session", { event: "cursor.blinking" });
@@ -2854,7 +2854,7 @@ test("a sequence the engine rejected is recorded in the session without a surfac
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
     reportSurfaceError: (error) => errors.push(error),
   });
   openSession(fakeSidecar);
@@ -2876,7 +2876,7 @@ test("an input_held event publishes the held input and clears it when reads resu
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }), runtime: log.runtime,
+    window: pageWindow({ TextEncoder }), runtime: log.runtime,
   });
   openSession(fakeSidecar);
   const session = () => fakeExpose.getStatus("terminal.session").readFn();
@@ -2934,7 +2934,7 @@ test("input of a caller does not wait for a session whose open failed", { timeou
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar, expose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
     clipboard: { read: async () => "pasted", write: async () => {} },
   });
   const input = expose.getCommand("terminal.input");
@@ -3006,7 +3006,7 @@ test("input that a respawned service refused flows into the session that reopens
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar, expose,
-    window: fakePage({ TextEncoder }), reportSurfaceError: (error) => reports.push(error.message),
+    window: pageWindow({ TextEncoder }), reportSurfaceError: (error) => reports.push(error.message),
   });
   openSession(sidecar);
   const session = () => expose.getStatus("terminal.session").readFn();
@@ -3074,7 +3074,7 @@ test("an owned session that ends sends no request of its tab, and each later inp
     tab: { title() {}, footer() {}, directory() {}, notify() {}, error: (text) => tabErrors.push(text), params: { session: "owned-1" } },
     settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: (listener) => { settingsListener = listener; return () => {}; } },
     runtime: { ...log.runtime, status: { watch: statusWatch } },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   sessions([{ session: "owned-1", plugin: "@soksak/terminal", owner: "test-session", shownBy: "test-session", program: null, params: null }]);
   sessions([]);
@@ -3123,7 +3123,7 @@ const startForAnswers = async (log = null) => {
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }), ...(log ? { runtime: log.runtime } : {}),
+    window: pageWindow({ TextEncoder }), ...(log ? { runtime: log.runtime } : {}),
   });
   const state = (sessionId) => sidecar.triggerEvent("test-session", { event: "state", sessionId, cols: 100, rows: 50, cellWidth: 8, cellHeight: 16 });
   state("s1");
@@ -3177,7 +3177,7 @@ test("input of a native input names its cids alone, is ended by their answer, an
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }),
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }),
   });
   const state = (sessionId) => sidecar.triggerEvent("test-session", { event: "state", sessionId, cols: 100, rows: 50, cellWidth: 8, cellHeight: 16 });
   state("s1");
@@ -3206,7 +3206,7 @@ test("two requests of one native input are each ended by one answer", { timeout:
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }),
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }),
   });
   const state = (sessionId) => sidecar.triggerEvent("test-session", { event: "state", sessionId, cols: 100, rows: 50, cellWidth: 8, cellHeight: 16 });
   state("s1");
@@ -3458,7 +3458,7 @@ test("cursor policy sends explicit shape, blink, interval, idle timeout, and unf
   const fakeSidecar = createFakeSidecar();
   const terminal = await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(), window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: createFakeExpose(), window: pageWindow({ TextEncoder }),
   });
   const policy = await terminal.setCursorPolicy({
     shape: "beam", blink: "Always", interval: 750, idleTimeout: 5000, unfocused: "unchanged",
@@ -3492,7 +3492,7 @@ test("declared settings are sent at startup and on effective setting changes", a
   const terminal = await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, settings,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   assert.deepEqual(fakeSidecar.getMessages().at(-1).body, {
     operation: "cursor", shape: "underline", blink: "On", interval: 900,
@@ -3537,7 +3537,7 @@ test("invalid cursor fields are observable errors and never fall back to the pre
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: fakeAttachImage.function,
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   fakeSidecar.triggerEvent("test-session", {
@@ -3574,7 +3574,7 @@ test("input send failures remain observable and later queued input still sends",
     view: createFakeView(),
     detachRegions: async () => {}, attachImage: (view, name, sidecar) => (regionReference = fakeAttachImage.function(view, name, sidecar)),
     sidecar: fakeSidecar, expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   regionReference._trigger("input", inputEvent([inputInsert("a")]));
@@ -3591,7 +3591,7 @@ test("vendor_events_update_the_session_and_unrelated_events_remain_unsupported",
   const fakeSidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose();
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -3637,7 +3637,7 @@ test("invalid_state_is_reported_not_replaced: invalid state triggers error, does
   const fakeSidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose();
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -3683,7 +3683,7 @@ test("invalid_key_event_modifiers: non-boolean modifiers trigger error", async (
   const fakeSidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose();
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -3723,7 +3723,7 @@ test("a caller scale option cannot enter the terminal protocol", async () => {
   const fakeSidecar = createFakeSidecar();
   const fakeExpose = createFakeExpose({ followScreen: false });
   const fakeView = createFakeView();
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -3764,7 +3764,7 @@ test("missing_surface_id_throws: startTerminal throws when surface id missing", 
     },
   };
 
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 1,
@@ -3808,7 +3808,7 @@ test("a sidecar rejection is reported without DOM-driven retry", async () => {
   const fakeView = createFakeView();
   fakeView.clientWidth = 1;
   fakeView.clientHeight = 1;
-  const fakeWindow = fakePage({
+  const fakeWindow = pageWindow({
     ResizeObserver: FakeResizeObserver,
     TextEncoder,
     devicePixelRatio: 2,
@@ -3875,7 +3875,7 @@ test("persistent reconnect restores the session identity before a new raster is 
     detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar,
     expose: fakeExpose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
 
   fakeSidecar.triggerEvent("test-session", { event: "session", sessionId: "retained-session" });
@@ -3908,7 +3908,7 @@ test("the font size is 13 points times the text size factor and follows its chan
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, textSize,
     settings: { read: () => values, on: () => () => {} },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   // The acknowledgement of each font is the event that reports its size. The page decides to send a font in the call that
   // changes its size, so an unchanged size has sent nothing when the call returns.
@@ -3953,7 +3953,7 @@ test("the font.family list is sent at startup and on change, and the applied fam
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, settings,
     reportSurfaceError: (error) => errors.push(error.message),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   // The acknowledgement of each font is the event that reports its family. The page decides to send a font in the call of the
   // settings change, so an unchanged list has sent nothing when the call returns.
@@ -4018,7 +4018,7 @@ test("the tab shows the program title and a title reset or an empty title remove
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab, settings: titleSettings({}),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   fakeSidecar.triggerEvent("test-session", { event: "title", title: "vim README.md" });
   fakeSidecar.triggerEvent("test-session", { event: "title.reset" });
@@ -4036,7 +4036,7 @@ test("the name setting removes the program title and program shows the last titl
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab, settings,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   fakeSidecar.triggerEvent("test-session", { event: "title", title: "vim" });
   assert.deepEqual(tab.calls.filter(([kind]) => kind === "title").at(-1), ["title", null]);
@@ -4054,7 +4054,7 @@ test("a tab whose parameters carry a title shows that title and reports no progr
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab: { ...tab, params: { title: "planner" } }, settings,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   fakeSidecar.triggerEvent("test-session", { event: "title", title: "vim README.md" });
   fakeSidecar.triggerEvent("test-session", { event: "title.reset" });
@@ -4072,7 +4072,7 @@ for (const title of [7, "", "a\u0007b", "x".repeat(257), ["planner"]]) {
     await assert.rejects(startTerminal({
       view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
       sidecar: fakeSidecar, expose: createFakeExpose(), tab: { ...createFakeTab(), params: { title } }, settings: titleSettings({}),
-      window: fakePage({ TextEncoder }),
+      window: pageWindow({ TextEncoder }),
     }), /tab title must be a text of 1 to 256 characters without control characters/);
     assert.equal(fakeSidecar.getMessages().some((message) => message.body.operation === "open" || message.body.operation === "attach"), false);
   });
@@ -4086,7 +4086,7 @@ test("a title that the tab rejects is a session error", async () => {
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, tab, settings: titleSettings({}),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   fakeSidecar.triggerEvent("test-session", { event: "title", title: "x".repeat(300) });
   assert.match(tab.calls.filter(([kind]) => kind === "error").map(([, text]) => text).join("\n"),
@@ -4100,7 +4100,7 @@ test("OSC 7 records the local directory and a directory of another machine remov
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab, settings: titleSettings({}),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   fakeSidecar.triggerEvent("test-session", { event: "directory", uri: "file:///tmp/a%20b", path: "/tmp/a b" });
   fakeSidecar.triggerEvent("test-session", { event: "directory", uri: "file://remote/tmp", path: null });
@@ -4115,7 +4115,7 @@ test("the footer shows the start directory and then each directory that the shel
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab, origin: { directory: "/tmp/origin" },
-    settings: titleSettings({}), window: fakePage({ TextEncoder }),
+    settings: titleSettings({}), window: pageWindow({ TextEncoder }),
   });
   fakeSidecar.triggerEvent("test-session", { event: "directory", uri: "file:///tmp/a%20b", path: "/tmp/a b" });
   // 다른 컴퓨터의 디렉터리는 경로가 없으므로 그 주소를 보인다.
@@ -4130,7 +4130,7 @@ test("a session opens in the origin directory of its tab", async () => {
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab: createFakeTab(), origin: { directory: "/tmp/origin" },
-    settings: titleSettings({}), window: fakePage({ TextEncoder }),
+    settings: titleSettings({}), window: pageWindow({ TextEncoder }),
   });
   const open = fakeSidecar.getMessages().find((message) => message.body.operation === "open");
   assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", directory: "/tmp/origin" });
@@ -4143,7 +4143,7 @@ test("a tab parameter directory starts its session and its footer in that direct
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab, origin: { directory: "/tmp/origin" },
-    settings: titleSettings({}), window: fakePage({ TextEncoder }),
+    settings: titleSettings({}), window: pageWindow({ TextEncoder }),
   });
   const open = fakeSidecar.getMessages().find((message) => message.body.operation === "open");
   assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", directory: "/tmp/param" });
@@ -4157,7 +4157,7 @@ test("a tab parameter directory that is not an absolute path refuses the start a
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(),
     tab: { ...createFakeTab(), params: { directory: "relative/dir" } }, origin: { directory: "/tmp/origin" },
-    settings: titleSettings({}), window: fakePage({ TextEncoder }),
+    settings: titleSettings({}), window: pageWindow({ TextEncoder }),
   }), /tab directory must be an absolute path: relative\/dir/);
   assert.equal(fakeSidecar.getMessages().some((message) => message.body.operation === "open"), false);
 });
@@ -4169,7 +4169,7 @@ test("an OSC 9 notification becomes a tab notice and a rejected one is a session
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(), tab, settings: titleSettings({}),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   fakeSidecar.triggerEvent("test-session", { event: "notification", message: "build complete" });
   assert.deepEqual(tab.calls.filter(([kind]) => kind === "notify"), [["notify", "build complete", "tab"]]);
@@ -4179,7 +4179,7 @@ test("an OSC 9 notification becomes a tab notice and a rejected one is a session
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: system, expose: createFakeExpose(), tab: systemTab, settings: titleSettings({ notifications: "system" }),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   system.triggerEvent("test-session", { event: "notification", message: "system delivery" });
   assert.deepEqual(systemTab.calls.filter(([kind]) => kind === "notify"), [["notify", "system delivery", "system"]]);
@@ -4188,7 +4188,7 @@ test("an OSC 9 notification becomes a tab notice and a rejected one is a session
   const rejectingTab = createFakeTab({ reject: true });
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: rejecting, expose: createFakeExpose(), tab: rejectingTab, settings: titleSettings({ title: "name" }), window: fakePage({ TextEncoder }),
+    sidecar: rejecting, expose: createFakeExpose(), tab: rejectingTab, settings: titleSettings({ title: "name" }), window: pageWindow({ TextEncoder }),
   });
   rejecting.triggerEvent("test-session", { event: "notification", message: "x".repeat(2000) });
   assert.match(rejectingTab.calls.filter(([kind]) => kind === "error").map(([, text]) => text).join("\n"),
@@ -4205,7 +4205,7 @@ async function startWithLink({ links } = {}) {
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: fakeExpose, links,
     reportSurfaceError: (error) => errors.push(error.message),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(fakeSidecar);
   // 0행의 2~5열(x 16~47)이 링크다.
@@ -4226,7 +4226,7 @@ test("a pointer before the first state of the session sends no input", async () 
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
     sidecar: fakeSidecar, expose: createFakeExpose(),
     reportSurfaceError: () => {},
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   view._trigger("pointermove", { pointerId: 1, clientX: 20, clientY: 5 });
   view._trigger("pointerdown", { button: 0, pointerId: 2, clientX: 20, clientY: 5 });
@@ -4280,7 +4280,7 @@ test("a session without an origin directory opens in the project root, and witho
     await startTerminal({
       view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
       sidecar: fakeSidecar, expose: createFakeExpose(), tab: createFakeTab(), project,
-      settings: titleSettings({}), window: fakePage({ TextEncoder }), runtime: { ...capturedLog().runtime, status: { watch: () => () => {} } },
+      settings: titleSettings({}), window: pageWindow({ TextEncoder }), runtime: { ...capturedLog().runtime, status: { watch: () => () => {} } },
     });
     const open = fakeSidecar.getMessages().find((message) => message.body.operation === "open");
     assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", ...expected });
@@ -4293,7 +4293,7 @@ test("terminal.cursor.set keeps the current value of each field it does not name
   const fakeExpose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose, window: fakePage({ TextEncoder }),
+    sidecar: fakeSidecar, expose: fakeExpose, window: pageWindow({ TextEncoder }),
   });
   await fakeExpose.getCommand("terminal.cursor.set")({ shape: "beam", blink: "Always", interval: 900, idleTimeout: 0, unfocused: "solid" });
   fakeSidecar.triggerEvent("test-session", { ack: true, event: "cursor", shape: "beam", blink: "Always", interval: 900, idleTimeout: 0, unfocused: "solid" });
@@ -4309,7 +4309,7 @@ test("pointer trace correlates new gestures and records capture and focus withou
   const view = createFakeView();
   const native = createFakeAttachImage();
   await startTerminal({ view, detachRegions: async () => {}, attachImage: native.function, sidecar, expose,
-    diagnostics: terminalDiagnostics, window: fakePage({ TextEncoder }) });
+    diagnostics: terminalDiagnostics, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   const trace = expose.getCommand("terminal.pointer.trace");
   assert.equal(typeof trace, "function", "pointer trace command must be declared");
@@ -4344,7 +4344,7 @@ test("a mouse result for an input that a disposed view sent is paired by the vie
   const firstView = createFakeView();
   const firstClosing = new AbortController();
   const first = await startTerminal({ view: firstView, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar, expose: createFakeExpose(), closing: firstClosing.signal, window: fakePage({ TextEncoder }) });
+    sidecar, expose: createFakeExpose(), closing: firstClosing.signal, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   firstView._trigger("pointerdown", { button: 0, buttons: 1, pointerId: 4, clientX: 10, clientY: 12 });
   firstView._trigger("pointermove", { buttons: 1, pointerId: 4, clientX: 42, clientY: 12 });
@@ -4356,7 +4356,7 @@ test("a mouse result for an input that a disposed view sent is paired by the vie
 
   const replacement = createFakeExpose();
   await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar, expose: replacement, closing: new AbortController().signal, window: fakePage({ TextEncoder }) });
+    sidecar, expose: replacement, closing: new AbortController().signal, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   for (const input of sentInputs) sidecar.triggerEvent("test-session", {
     ...input, event: "mouse", modes: { click: false, drag: false, motion: true }, reported: true, written: true, bytes: "eA==",
@@ -4370,7 +4370,7 @@ test("a mouse result that arrives while its view is closing still answers its in
   const firstView = createFakeView();
   const firstClosing = new AbortController();
   await startTerminal({ view: firstView, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar, expose: createFakeExpose(), closing: firstClosing.signal, window: fakePage({ TextEncoder }) });
+    sidecar, expose: createFakeExpose(), closing: firstClosing.signal, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   firstView._trigger("pointerdown", { button: 0, buttons: 1, pointerId: 4, clientX: 10, clientY: 12 });
   await sidecar.until(() => sidecar.getMessages().filter(({ body }) => body.operation === "mouse").length >= 1);
@@ -4384,7 +4384,7 @@ test("a mouse result that arrives while its view is closing still answers its in
   const replacement = createFakeExpose();
   const replacementView = createFakeView();
   await startTerminal({ view: replacementView, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar, expose: replacement, closing: new AbortController().signal, window: fakePage({ TextEncoder }) });
+    sidecar, expose: replacement, closing: new AbortController().signal, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   replacementView._trigger("pointerdown", { button: 0, buttons: 1, pointerId: 5, clientX: 20, clientY: 12 });
   await sidecar.until(() => sidecar.getMessages().filter(({ body }) => body.operation === "mouse").length >= 2);
@@ -4400,7 +4400,7 @@ test("pointer diagnostics are opt-in, bounded, and report malformed actions", as
   const sidecar = createFakeSidecar();
   const view = createFakeView();
   await startTerminal({ view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    diagnostics: terminalDiagnostics, window: fakePage({ TextEncoder }) });
+    diagnostics: terminalDiagnostics, window: pageWindow({ TextEncoder }) });
   const trace = expose.getCommand("terminal.pointer.trace");
   const emit = () => view._trigger("gotpointercapture", { pointerId: 1 });
   emit();
@@ -4421,7 +4421,7 @@ test("pty pending reads the session transport measurement and rejects explicit e
   const sidecar = createFakeSidecar();
   const expose = createFakeExpose();
   await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    diagnostics: terminalDiagnostics, window: fakePage({ TextEncoder }) });
+    diagnostics: terminalDiagnostics, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   const read = expose.getCommand("terminal.pty.pending");
   assert.equal(typeof read, "function", "pty pending command must be declared");
@@ -4451,7 +4451,7 @@ async function startWaitingTerminal(options = {}, overrides = {}) {
   const expose = createFakeExpose({ followScreen: false });
   const terminal = await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    diagnostics: terminalDiagnostics, scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    diagnostics: terminalDiagnostics, scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
     ...overrides,
   });
   FakeResizeObserver.triggerAll();
@@ -4555,7 +4555,7 @@ test("a sidecar reconnection reopens the session and re-sends the bootstrap", as
       listener({ scheme: "dark", tokens: themeTokens });
       return { ready: Promise.resolve(), dispose: () => {} };
     },
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(sidecar);
   const messages = () => sidecar.getMessages();
@@ -4591,7 +4591,7 @@ test("a replaced service opens the new shell in the last directory that the shel
   const sidecar = createFakeSidecar();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose: createFakeExpose(),
-    tab: createFakeTab(), origin: { directory: "/tmp/origin" }, window: fakePage({ TextEncoder }),
+    tab: createFakeTab(), origin: { directory: "/tmp/origin" }, window: pageWindow({ TextEncoder }),
   });
   openSession(sidecar);
   // A wait ends by the send that makes its predicate hold.
@@ -4621,7 +4621,7 @@ test("input queued during a reconnection flows when the preserved session answer
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar, expose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(sidecar);
   const messages = () => sidecar.getMessages();
@@ -4645,7 +4645,7 @@ test("the trace records each input with its text, the session gate and the flush
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   const event = inputEvent([inputInsert("secret")]);
   region._trigger("input", event);
@@ -4667,7 +4667,7 @@ test("the trace records every message sent to the sidecar with its result, every
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   region._trigger("input", inputEvent([inputInsert("한")]));
@@ -4703,7 +4703,7 @@ test("a failed send is recorded with its error", async () => {
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   sidecar.failNext(new Error("denied"));
@@ -4724,7 +4724,7 @@ test("the session gate, the session open, the refused input, the shown error and
   let region;
   const terminal = await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   const of = (name) => lines.filter(([event]) => event === name);
   assert.deepEqual(of("session.open").map(([, fields, level]) => [fields.shell, fields.directory, level]), [["/bin/sh", null, "info"]]);
@@ -4745,7 +4745,7 @@ test("a failed reconnection reports the reason and keeps input queued", async ()
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar, expose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(sidecar);
   sidecar.triggerEvent("test-session", { event: "connection", connected: false, reason: "spawn failed" });
@@ -4768,7 +4768,7 @@ test("a mouse result that carries an error is shown and keeps the later results 
   const view = createFakeView();
   await startTerminal({
     view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(sidecar);
   const moves = () => sidecar.getMessages().filter(({ body }) => body.operation === "mouse").length;
@@ -4798,7 +4798,7 @@ test("a closing surface stops handling sidecar events before its regions are det
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)),
     sidecar, expose, closing: closing.signal,
-    window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   openSession(sidecar);
   closing.abort();
@@ -4816,7 +4816,7 @@ test("the high-rate events pass their fields as a builder so that a closed level
   let region;
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   region._trigger("input", inputEvent([inputKey("Enter")]));
@@ -4837,7 +4837,7 @@ async function startScreenTerminal(lines) {
   const sidecar = createFakeSidecar();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar,
-    expose: createFakeExpose(), window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   return sidecar;
@@ -4903,7 +4903,7 @@ test("valid screen message vectors do not leave a screen hash error in terminal.
   const sidecar = createFakeSidecar();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   for (const id of P74_SCREEN_MESSAGE_IDS) {
@@ -4931,7 +4931,7 @@ async function startChangeTerminal(lines) {
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   return { sidecar, expose };
@@ -5005,7 +5005,7 @@ test("terminal.screen.alter changes the next screen message before the page appl
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    diagnostics: terminalDiagnostics, window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    diagnostics: terminalDiagnostics, window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   const alter = expose.getCommand("terminal.screen.alter");
@@ -5032,7 +5032,7 @@ test("an error of applyScreenMessage is the error of the source screen and leave
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }), runtime: { log: recorder(lines) },
+    window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
   });
   openSession(sidecar);
   const error = () => expose.getStatus("terminal.session").readFn().error;
@@ -5085,7 +5085,7 @@ function capturedLog() {
 
 const pageOptions = (sidecar = createFakeSidecar()) => ({
   view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-  sidecar, expose: createFakeExpose(), window: fakePage({ TextEncoder }),
+  sidecar, expose: createFakeExpose(), window: pageWindow({ TextEncoder }),
 });
 
 test("a state event without a string sessionId is refused with an error, and opens no session", async () => {
@@ -5146,7 +5146,7 @@ test("a session that opens reads the current focus of the region", async () => {
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)),
     sidecar, expose: createFakeExpose(),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   const focusSent = () => sidecar.getFocusMessages().map(({ focused }) => focused);
   region._trigger("input", inputEvent([{ type: "focus", focused: true }]));
@@ -5188,7 +5188,7 @@ for (const [name, event] of [
     await startTerminal({
       view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => attach.function(...args),
       sidecar, expose: createFakeExpose(),
-      window: fakePage({ TextEncoder }),
+      window: pageWindow({ TextEncoder }),
     });
     // The focus of the session starts as the earlier view left it, and each input that carries a focus changes it.
     const sessionFocus = () => sidecar.getFocusMessages().at(-1)?.focused ?? true;
@@ -5209,7 +5209,7 @@ test("the focus that a reattached session reads does not hold the input that wai
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)),
     sidecar, expose: createFakeExpose(),
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   openSession(sidecar);
   // The session that opens reads the focus.
@@ -5233,7 +5233,7 @@ test("terminal.screen.rows sends a row range and returns the rows and their plai
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
 
@@ -5264,7 +5264,7 @@ test("terminal.screen.rows refuses a range out of bounds and ends a waiting read
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
 
@@ -5298,7 +5298,7 @@ test("terminal.screen.rows rejects with the reason of the sidecar refusal of its
   const log = { ...NO_LOG, debug: (event, fields) => records.push({ event, fields }) };
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }), runtime: { log },
+    scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }), runtime: { log },
   });
   FakeResizeObserver.triggerAll();
 
@@ -5330,7 +5330,7 @@ test("terminal.screen.rows requires its screen, sends it and returns the rows of
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
   const rowsCommand = expose.getCommand("terminal.screen.rows");
@@ -5371,7 +5371,7 @@ const startScrollTerminal = async (values = {}) => {
   const shown = [];
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
     settings: { read: () => ({ ...SHELL_SETTINGS.read(), ...values }), on: () => () => {} },
     tab: { title() {}, footer() {}, directory() {}, notify() {}, error: (text) => shown.push(text) },
   });
@@ -5452,7 +5452,7 @@ test("terminal.session keeps the members of the read modes that the view events 
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar: fakeSidecar,
-    expose, scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    expose, scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
   });
   FakeResizeObserver.triggerAll();
   openSession(fakeSidecar);
@@ -5484,7 +5484,7 @@ const startProcessTerminal = async () => {
   const shown = [];
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    scale: 1, window: fakePage({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
+    scale: 1, window: pageWindow({ ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 }),
     tab: { title() {}, footer() {}, directory() {}, notify() {}, error: (text) => shown.push(text) },
   });
   FakeResizeObserver.triggerAll();
@@ -5674,7 +5674,7 @@ test("a page that attaches to a session after a failed command reads it and show
   const expose = createFakeExpose();
   await startTerminal({
     view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: fakePage({ TextEncoder }),
+    window: pageWindow({ TextEncoder }),
   });
   const reads = () => sidecar.getMessages().map(({ body }) => body.operation)
     .filter((operation) => operation === "shell.state.read" || operation === "program.status.read");
@@ -5783,7 +5783,7 @@ test("a second view of an idle session reads the program state that the sidecar 
     },
   };
   const first = createFakeExpose();
-  await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose: first, window: fakePage({ TextEncoder }) });
+  await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose: first, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   await Promise.all(replies);
   Object.assign(held, { records: [programRecord("idle", null, "claude-code")], sequence: 1 });
@@ -5792,7 +5792,7 @@ test("a second view of an idle session reads the program state that the sidecar 
   assert.deepEqual(firstState.readFn(), { state: "idle", pid: null, app: "claude-code" }, "the first view after the record");
 
   const second = createFakeExpose();
-  await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose: second, window: fakePage({ TextEncoder }) });
+  await startTerminal({ view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose: second, window: pageWindow({ TextEncoder }) });
   openSession(sidecar);
   await Promise.all(replies);
   assert.deepEqual(second.getStatus("terminal.program-state").readFn(), { state: "idle", pid: null, app: "claude-code" }, "the second view after its read of the sidecar");
@@ -5913,7 +5913,7 @@ async function messagesTerminal({ project = MESSAGES_PROJECT, closing = new Abor
   } };
   await startTerminal({
     id, view: createFakeView(), detachRegions: async () => {}, attachImage: attachImage.function,
-    sidecar, expose, tab, project, closing, runtime: { ...log.runtime, status: { watch: statusWatch }, command: viewCommand }, window: fakePage({ TextEncoder }),
+    sidecar, expose, tab, project, closing, runtime: { ...log.runtime, status: { watch: statusWatch }, command: viewCommand }, window: pageWindow({ TextEncoder }),
   });
   const sent = (operation) => sidecar.getMessages().filter(({ body }) => body.operation === operation).map(({ body }) => body);
   const status = () => {
