@@ -565,3 +565,13 @@ test("native image errors remain visible after later session state updates", { t
   await sidecarState(view, OPEN_STATE);
   assert.equal((await view.exposure.read("terminal.session")).error, "native image: size", "a later state update keeps the native image error");
 });
+
+test("an input event dispatched before the composition creation answers reaches the session", { timeout: 20000 }, async (t) => {
+  // The create hook runs at the composition.create call before its answer: the input handler is already given to the page, so the
+  // event is dispatched in that window and the page holds it until the session opens.
+  const view = await openTerminal(t, { create: (elements, page) => {
+    page.composition.input(inputEvent([inputInsert("ls")], inputPreedit(), { cids: ["scope-1"] }));
+  } });
+  await sidecarState(view, OPEN_STATE);
+  assert.deepEqual(regionInputSends(view).flatMap(({ body }) => body.actions).filter(({ type }) => type === "insert").map(({ text }) => text), ["ls"]);
+});

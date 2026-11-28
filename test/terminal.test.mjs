@@ -530,33 +530,6 @@ test("Boot: attachImage called once and sidecar receives open message", async (t
 
 // The region takes the first responder before the creation of its composition answers, so its handler is given at the creation
 // (core docs/spec/native-surfaces.md#image-regions): an input event dispatched before the creation answers reaches the session.
-test("an input event dispatched before the composition creation answers reaches the session", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const answer = Promise.withResolvers();
-  let input = null;
-  const started = startTerminal({
-    view: createFakeView(), detachRegions: async () => {},
-    attachImage: (view, name, creation) => {
-      input = creation?.input ?? null;
-      return answer.promise.then(() => fakeAttachImage.function(view, name, creation));
-    },
-    sidecar: fakeSidecar, expose: createFakeExpose(),
-    window: { TextEncoder },
-  });
-  assert.equal(typeof input, "function", "the creation receives the input handler before it answers");
-  input({ type: "input", actions: [{ type: "insert", text: "ls", replacementRange: null, attributed: false }],
-    preedit: { text: "", markedRange: null, selectedRange: null, replacementRange: null, attributed: false }, errors: [], cids: ["scope-1"] });
-  answer.resolve();
-  await started;
-  openSession(fakeSidecar);
-  const inserts = (body) => body.operation === "input" && body.actions.some((action) => action.type === "insert");
-  await fakeSidecar.untilMessage(inserts);
-  const sent = fakeSidecar.getMessages().map(({ body }) => body).filter(inserts);
-  assert.deepEqual(sent.flatMap((body) => body.actions).filter((action) => action.type === "insert").map((action) => action.text), ["ls"]);
-});
-
 // terminal.input inserts text through the same action and preedit contract as a region transaction.
 // terminal.submit sends the text as one paste and Enter as a separate input after the reply of the paste (docs/spec/submit.md).
 async function startSubmitTerminal({ answers = true } = {}) {
