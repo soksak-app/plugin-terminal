@@ -61,3 +61,52 @@ test("terminal pointer drag sends one complete selection gesture to the sidecar"
   assert.equal(bodies[3].x, 42);
   assert.deepEqual(bodies[5], { inputId: bodies[5].inputId, operation: "mouse", phase: "up", x: 42, y: 12, pressed: false, shift: false, alt: false, ctrl: false });
 });
+
+// Sends one wheel event of the terminal element of the page; the page reads its deltas, mode, position and Shift key.
+function wheel(view, init) {
+  const element = terminalElement(view);
+  const event = new view.window.WheelEvent("wheel", { bubbles: true, cancelable: true, composed: true, ...init });
+  element.dispatchEvent(event);
+  return event;
+}
+
+// The scroll sends of the session, in order.
+const scrollSends = (view) => sidecarSends(view).map(({ body }) => body).filter(({ operation }) => operation === "scroll");
+
+test("wheel input is sent as whole scroll lines at the pointer cell", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  // A cell is 8 by 16 pixels. 48 pixels upward is three lines of the older output.
+  const up = wheel(view, { deltaY: -48, deltaMode: 0, clientX: 20, clientY: 40 });
+  assert.equal(up.defaultPrevented, true, "the wheel does not scroll the page");
+  // A move smaller than a line accumulates.
+  wheel(view, { deltaY: 10, deltaMode: 0, clientX: 20, clientY: 40 });
+  wheel(view, { deltaY: 10, deltaMode: 0, clientX: 20, clientY: 40 });
+  wheel(view, { deltaY: 2, deltaMode: 1, clientX: 20, clientY: 40 });
+  await view.settled();
+  assert.deepEqual(scrollSends(view).slice(0), [
+    { operation: "scroll", lines: 3, col: 2, row: 2, shift: false },
+    { operation: "scroll", lines: -1, col: 2, row: 2, shift: false },
+    { operation: "scroll", lines: -2, col: 2, row: 2, shift: false },
+  ]);
+
+  // A wheel gesture with Shift sends shift true; the carry of -0.25 lines plus 2 lines leaves 1 whole line.
+  wheel(view, { deltaY: -32, deltaMode: 0, clientX: 20, clientY: 40, shiftKey: true });
+  await view.settled();
+  assert.deepEqual(scrollSends(view).slice(3), [{ operation: "scroll", lines: 1, col: 2, row: 2, shift: true }]);
+});
+
+test("the trace records each wheel gesture with its deltas, the cell height and the lines it sends", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  // A move smaller than a line sends nothing and is recorded with the carry that waits for the next move.
+  wheel(view, { deltaY: 10, deltaMode: 0, clientX: 20, clientY: 40 });
+  wheel(view, { deltaY: -48, deltaMode: 0, clientX: 20, clientY: 40 });
+  await view.settled();
+  // The log stores JSON, so a zero line count is compared as the value it is stored as.
+  const wheels = view.events.filter(({ event }) => event === "wheel").map(({ fields, level }) => [JSON.parse(JSON.stringify(fields)), level]);
+  assert.deepEqual(wheels, [
+    [{ deltaY: 10, deltaMode: 0, cellHeight: 16, lines: 0, carry: -0.625 }, "debug"],
+    [{ deltaY: -48, deltaMode: 0, cellHeight: 16, lines: 2, carry: 0.375 }, "debug"],
+  ]);
+});

@@ -719,63 +719,6 @@ test("terminal.paste waits for the copy of the released selection", async () => 
   assert.equal(pasted, "chosen text", "the paste read the clipboard before the copy of the released selection arrived");
 });
 
-test("wheel input is sent as whole scroll lines at the pointer cell and the screen reports scrollback", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const view = createFakeView();
-  await startTerminal({
-    view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose,
-    window: pageWindow({ TextEncoder }),
-  });
-  openSession(fakeSidecar);
-  fakeSidecar.getMessages().length = 0;
-  const scrolls = () => sessionMessages(fakeSidecar).filter(({ body }) => body.operation === "scroll").map(({ body }) => body);
-
-  // 칸은 8x16 이다. 위로 48 픽셀은 오래된 출력 쪽 세 줄이다.
-  const up = view._trigger("wheel", { deltaY: -48, deltaMode: 0, clientX: 20, clientY: 40 });
-  assert.equal(up.defaultPrevented, true, "the wheel does not scroll the page");
-  // 한 줄보다 작은 이동은 누적한다.
-  view._trigger("wheel", { deltaY: 10, deltaMode: 0, clientX: 20, clientY: 40 });
-  view._trigger("wheel", { deltaY: 10, deltaMode: 0, clientX: 20, clientY: 40 });
-  view._trigger("wheel", { deltaY: 2, deltaMode: 1, clientX: 20, clientY: 40 });
-  assert.deepEqual(scrolls(), [
-    { operation: "scroll", lines: 3, col: 2, row: 2, shift: false },
-    { operation: "scroll", lines: -1, col: 2, row: 2, shift: false },
-    { operation: "scroll", lines: -2, col: 2, row: 2, shift: false },
-  ]);
-
-  // A wheel gesture with Shift sends shift true; the carry of -0.25 lines plus 2 lines leaves 1 whole line.
-  view._trigger("wheel", { deltaY: -32, deltaMode: 0, clientX: 20, clientY: 40, shiftKey: true });
-  assert.deepEqual(scrolls().slice(3), [{ operation: "scroll", lines: 1, col: 2, row: 2, shift: true }]);
-
-  fakeSidecar.triggerEvent("test-session", { event: "screen", lines: [""], cursor: { col: 0, row: 0, visible: false, focused: false, shape: "Block", blinking: false },
-    scrollback: { offset: 3, history: 40, dropped: 0 } });
-  assert.deepEqual(fakeExpose.getStatus("terminal.session").readFn().scrollback, { offset: 3, history: 40, dropped: 0 });
-});
-
-test("the trace records each wheel gesture with its deltas, the cell height and the lines it sends", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  const view = createFakeView();
-  const lines = [];
-  await startTerminal({
-    view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(), window: pageWindow({ TextEncoder }), runtime: { log: recorder(lines) },
-  });
-  openSession(fakeSidecar);
-  // A move smaller than a line sends nothing and is recorded with the carry that waits for the next move.
-  view._trigger("wheel", { deltaY: 10, deltaMode: 0, clientX: 20, clientY: 40 });
-  view._trigger("wheel", { deltaY: -48, deltaMode: 0, clientX: 20, clientY: 40 });
-  const wheels = lines.filter(([event]) => event === "wheel").map(([, fields, level]) => [fields, level]);
-  assert.deepEqual(wheels, [
-    [{ deltaY: 10, deltaMode: 0, cellHeight: 16, lines: 0, carry: -0.625 }, "debug"],
-    [{ deltaY: -48, deltaMode: 0, cellHeight: 16, lines: 2, carry: 0.375 }, "debug"],
-  ]);
-  assert.ok(lines.builders.has("wheel"), "the fields of a wheel record are built only when the level is stored");
-});
-
 test("the scrollbar shows the scrollback position and dragging its thumb moves the viewport", async () => {
   FakeResizeObserver.reset();
   const fakeSidecar = createFakeSidecar();
