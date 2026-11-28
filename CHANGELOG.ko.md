@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P241: 탭은 일회용 핸들의 변수로 프로그램을 시작한다. 시작 매개변수의 `handle`은 스테이지된 변수를 open 요청의 `env`로 리딤하고, open 로그 기록은 변수 개수만 담는다. 핸들 저장소는 표면 종료와 페이지 언로드에서 지워지며, 스테이지된 핸들은 60초 뒤 만료된다. 스테이지 명령은 아직 선언되지 않았다.
 - P141-1-3-1-3: pointerdown focus 시험과 끌기 선택 전체 gesture 시험을 실제 view page에서 `test/terminal-pointer-selection.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. jsdom에는 layout과 pointer capture가 없어서, 시험은 terminal element에 800 x 600 CSS 픽셀의 view 사각형과 pointer id를 기록하는 capture를 준다. 이를 읽는 page 코드는 바뀌지 않는다. Red: pointerdown 처리가 기본 동작을 막지 않게 하면 focus 시험이 실패하고, mouse up을 move로 보내면 끌기 시험이 실패한다. Green: 포인터 시험 파일이 2 of 2 통과하고, terminal, region, 포인터 시험 파일은 합쳐서 410 of 410 통과한다.
 - P141-1-3-1-2: composition 생성 전에 발행된 입력 시험(생성 응답 전에 보낸 입력이 세션에 도달함)을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌리고, view fixture의 `create` 옵션을 쓴다. `test/terminal.test.mjs`에서 옮긴다. Red: region이 붙기 전 입력을 page가 버리게 하면 이 시험이 실패한다(1 fail, 40 pass). Green: region 시험 파일이 41 of 41 통과하고, terminal과 region 시험 파일은 합쳐서 410 of 410 통과한다. 세션 시험은 P141-1-3-1-1 아래에서 추적한다.
 - P141-1-3-1-2: native image 오류 시험(이후 session state 갱신 뒤에도 오류가 보임)을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. Red: `ui/terminal.js`의 native image 오류 문구를 바꾸면 이 시험이 실패한다(1 fail, 39 pass). Green: region 시험 파일이 40 of 40 통과하고, terminal과 region 시험 파일은 합쳐서 410 of 410 통과한다.

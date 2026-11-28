@@ -1,6 +1,7 @@
 import { shellQuotePath } from "@soksak/plugin-api";
 import { changeMessage, confirmationLine, firstMessage, isAtRest, isStaleConfirmation, launchOf, rereadRequest } from "./agent-role.js";
 import { applyScreenMessage, screenHash } from "@soksak/plugin-api/screen-hash";
+import { clearOnPageEnd, createSessionHandles } from "./session-handles.js";
 
 // 터미널 표면의 부팅과 동작을 처리한다.
 //
@@ -1726,20 +1727,26 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // 세션은 설정 shell 이 가리키는 셸을 연다(login 은 계정의 로그인 셸). 설정이 없으면 다른 셸로 대신하지 않는다.
   // The start parameters of the tab name the program of the session (core docs/spec/agent-roles.md#start-parameters). Without a
   // program the session opens the shell of the shell setting, and with a program the shell setting is not read.
+  // The one-time handles of the environment that the program of this tab receives (docs/spec/session-environment.md). The handles
+  // leave the memory of the page when the surface closes or the page unloads.
+  const sessionHandles = createSessionHandles({ onExpire: () => runtime.log.info("session.handle.expired", {}) });
+  clearOnPageEnd(sessionHandles, { closing, page: view.ownerDocument.defaultView });
   const launch = launchOf(tab.params);
   // A tab whose start parameters name an owned session shows that session and opens none of its own (docs/spec/owned-sessions.md#tab-attachment).
   const ownedSession = tab.params?.session ?? null;
   if (ownedSession !== null && (typeof ownedSession !== "string" || ownedSession.length === 0)) {
     throw new Error("tab session must be a non-empty text");
   }
-  if (ownedSession !== null && (launch.program !== null || launch.role !== null)) {
-    throw new Error("tab session excludes program and role");
+  if (ownedSession !== null && (launch.program !== null || launch.role !== null || launch.handle !== null)) {
+    throw new Error("tab session excludes program, role and handle");
   }
   const shell = launch.program === null && ownedSession === null ? settings.read().shell : null;
   if (launch.program === null && ownedSession === null && (typeof shell !== "string" || shell.length === 0)) {
     throw new Error("terminal shell setting is missing");
   }
-  const target = launch.program === null ? { shell } : { program: launch.program, args: launch.args };
+  // The log and the status of the session show the program and its arguments and the count of the variables, never their values.
+  const shownTarget = launch.program === null ? { shell } : { program: launch.program, args: launch.args };
+  const target = launch.handle === null ? shownTarget : { ...shownTarget, env: sessionHandles.redeem(launch.handle) };
   // The tab parameter `directory` names the directory that the session starts in (docs/spec/tab-directory.md). It is refused, with no session,
   // when it is not an absolute path, and without it the start follows the origin rule below.
   const paramDirectory = tab.params?.directory ?? null;
@@ -1786,7 +1793,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   };
   const openSession = () => {
     if (ownedSession !== null) return attachOwnedSession(ownedSession);
-    runtime.log.info("session.open", { ...target, directory: working });
+    runtime.log.info("session.open", { ...shownTarget, environment: target.env?.length ?? 0, directory: working });
     return terminal.send(id, { operation: "open", image: "view", ...target,
       ...(working === null ? {} : { directory: working }) });
   };
