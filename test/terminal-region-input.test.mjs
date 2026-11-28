@@ -309,3 +309,44 @@ test("a partial native insert carries its remaining preedit snapshot", { timeout
   assert.deepEqual(inputs(view, before).map(({ preedit }) => preedit.text), ["ㅏㅏ", "ㅏ", ""],
     "the next native compose clear remains a distinct valid update");
 });
+
+test("native compose forwards the exact UTF-16 markedRange and explicit null", { timeout: 10000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const expected = inputPreedit("A😀B", { markedRange: { location: 1, length: 2 }, selectedRange: { location: 3, length: 0 }, attributed: true });
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([], expected));
+  assert.deepEqual(await view.exposure.read("terminal.compose"), expected,
+    "terminal.compose keeps the text-relative UTF-16 markedRange independently of the selected range");
+  assert.deepEqual(inputs(view, before).at(-1).preedit, expected, "the exact native markedRange reaches the VT compose input");
+
+  const empty = { text: "", markedRange: null, selectedRange: null, replacementRange: null, attributed: false };
+  await regionInput(view, inputEvent([], empty));
+  assert.deepEqual(await view.exposure.read("terminal.compose"), empty, "an empty native compose explicitly clears the marked range");
+  assert.deepEqual(inputs(view, before).at(-1).preedit, empty, "the explicit null reaches the VT compose input");
+});
+
+test("native compose rejects missing and out-of-text markedRanges before status or queue changes", { timeout: 20000 }, async (t) => {
+  const cases = [
+    ["missing", undefined, /native input preedit must contain exactly attributed, markedRange, replacementRange, selectedRange, text/],
+    ["negative", { location: -1, length: 1 }, /IME markedRange must contain nonnegative integer location and length/],
+    ["outside text", { location: 1, length: 2 }, /IME markedRange must fit text in UTF-16 units/],
+    ["grapheme split", { location: 1, length: 1 }, /IME markedRange must align with grapheme boundaries/],
+  ];
+  for (const [name, markedRange, expectedError] of cases) {
+    await t.test(name, { timeout: 5000 }, async (st) => {
+      const view = await openTerminal(st);
+      await sidecarState(view, OPEN_STATE);
+      const before = await view.exposure.read("terminal.compose");
+      const sentBefore = sessionSends(view).length;
+      // The grapheme split text is "a" with a combining acute accent (two UTF-16 units, one grapheme), so a range of one unit splits it.
+      const preedit = { text: name === "grapheme split" ? "a\u0301" : "ab", selectedRange: null, replacementRange: null, attributed: false };
+      if (markedRange !== undefined) preedit.markedRange = markedRange;
+      await regionInput(view, inputEvent([], preedit));
+      assert.match(errorMessages(view).at(-1) ?? "", new RegExp(`terminal input failed: ${expectedError.source}`),
+        "the malformed native markedRange is reported");
+      assert.deepEqual(await view.exposure.read("terminal.compose"), before, "the malformed native markedRange does not update status");
+      assert.equal(inputs(view, sentBefore).length, 0, "the malformed native markedRange is rejected before input is queued");
+    });
+  }
+});
