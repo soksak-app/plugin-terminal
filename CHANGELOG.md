@@ -1,5 +1,6 @@
 # Changelog
 
+- P163: A real-page test of the alternate screen rule (`test/terminal-alternate-scrollbar.test.mjs`) holds the track hidden while the alternate screen is active, the wheel as a scroll operation, and the primary track back at the newest output. It passes on the unchanged implementation, and no implementation changed. Mutation Red: with the track never hidden, the test fails.
 - P141: The drag edge and click tests of the pointer selection run on the real view page in `test/terminal-pointer-selection.test.mjs`, with the browser inputs of the view (the element's pointer capture and its hasPointerCapture) stubbed in one helper. The fake view and fake sidecar versions are removed from `test/terminal.test.mjs`. Red: with the page's overflow set to 0, 3 of the 8 tests fail. Green: all 8 pass.
 - P245: `make create-dev-links` points `@soksak/plugin-api` at the development checkout of core, so `make check` and `make pack` read the current plugin contract in the local batch. `events.json` declares `plugin.terminal.session.ended`, which the page emits and the catalog did not declare.
 - P136: `terminal.session` declares `selectionColor`, the selection colour token of the theme that the page sends with the theme operation. Red: the reconnection test fails on the missing field. Green: `test/terminal.test.mjs` and `test/manifest.test.mjs` pass 386 of 386.
