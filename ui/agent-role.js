@@ -72,19 +72,18 @@ export function confirmationLine(row) {
 }
 
 const ROLE_IDENTIFIER = /^[a-z][a-z0-9-]*$/;
-/** The identifier of a staged handle: 128 random bits as 32 lowercase hexadecimal characters (ui/session-handles.js). */
-const HANDLE_IDENTIFIER = /^[0-9a-f]{32}$/;
 const isText = (value) => typeof value === "string" && value !== "";
 
 /**
  * The launch of a terminal tab from its start parameters `{program, args, role}` (core docs/spec/agent-roles.md#start-parameters).
- * Absent parameters, or a null program, start the shell. Returns {program, args, role, handle} with program null for the shell.
+ * Absent parameters, or a null program, start the shell. Returns {program, args, role, deferred} with program null for the shell.
+ * A deferred tab opens no session at its page load; terminal.session.start opens it (docs/spec/session-environment.md#deferred-start).
  */
 export function launchOf(params) {
   if (params !== null && params !== undefined && (typeof params !== "object" || Array.isArray(params))) {
     throw new Error("tab parameters must be an object");
   }
-  const { program: rawProgram = null, args: rawArgs = null, role: rawRole = null, handle = null } = params ?? {};
+  const { program: rawProgram = null, args: rawArgs = null, role: rawRole = null, deferred: rawDeferred = false, handle = null } = params ?? {};
   if (rawArgs !== null && (!Array.isArray(rawArgs) || !rawArgs.every(isText))) {
     throw new Error("launch args must be an array of texts");
   }
@@ -96,12 +95,10 @@ export function launchOf(params) {
     throw new Error(`invalid role identifier ${JSON.stringify(rawRole)}`);
   }
   if (program === null && rawRole !== null) throw new Error("role requires program");
-  // A handle names the variables that the page staged for this program (docs/spec/session-environment.md#redeem); the handle is no secret.
-  if (handle !== null && (typeof handle !== "string" || !HANDLE_IDENTIFIER.test(handle))) {
-    throw new Error("launch handle must be 32 lowercase hexadecimal characters");
-  }
-  if (program === null && handle !== null) throw new Error("handle requires program");
-  return { program, args, role: rawRole, handle };
+  if (typeof rawDeferred !== "boolean") throw new Error("launch deferred must be a boolean");
+  // The handle start parameter is removed (docs/spec/session-environment.md#handle); a tab that receives one is refused, so no variable is dropped.
+  if (handle !== null) throw new Error("start parameter handle is removed; start the staged session with terminal.session.start");
+  return { program, args, role: rawRole, deferred: rawDeferred };
 }
 
 /**

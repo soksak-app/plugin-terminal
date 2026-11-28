@@ -2,29 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { launchOf } from "../ui/agent-role.js";
 
-const HANDLE = "0123456789abcdef0123456789abcdef";
-
-test("the start parameters carry a staged handle beside the program", () => {
-  assert.deepEqual(launchOf({ program: "/usr/bin/env", args: ["-i"], handle: HANDLE }), {
+test("the start parameters take deferred beside the program", () => {
+  assert.deepEqual(launchOf({ program: "/usr/bin/env", args: ["-i"], deferred: true }), {
     program: "/usr/bin/env",
     args: ["-i"],
     role: null,
-    handle: HANDLE,
+    deferred: true,
   });
 });
 
-test("a start without a handle has no handle", () => {
-  assert.equal(launchOf({ program: "/usr/bin/env" }).handle, null);
-  assert.equal(launchOf(undefined).handle, null);
+test("a start without deferred is not deferred", () => {
+  assert.equal(launchOf({ program: "/usr/bin/env" }).deferred, false);
+  assert.equal(launchOf(undefined).deferred, false);
 });
 
-test("a handle needs a program and the shape of a handle", () => {
-  assert.throws(() => launchOf({ handle: HANDLE }), /handle requires program/);
-  for (const handle of [7, "", "0123", HANDLE.toUpperCase(), `${HANDLE}0`]) {
-    assert.throws(
-      () => launchOf({ program: "/usr/bin/env", handle }),
-      /launch handle must be 32 lowercase hexadecimal characters/,
-      `handle ${JSON.stringify(handle)}`,
-    );
-  }
+test("deferred must be a boolean", () => {
+  assert.throws(() => launchOf({ program: "/usr/bin/env", deferred: "yes" }), /launch deferred must be a boolean/);
+});
+
+test("the handle start parameter is refused, so no variable is dropped silently", () => {
+  assert.throws(
+    () => launchOf({ program: "/usr/bin/env", handle: "0123456789abcdef0123456789abcdef" }),
+    /start parameter handle is removed; start the staged session with terminal.session.start/,
+  );
 });

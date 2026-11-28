@@ -1731,14 +1731,19 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // leave the memory of the page when the surface closes or the page unloads.
   const sessionHandles = createSessionHandles({ onExpire: () => runtime.log.info("session.handle.expired", {}) });
   clearOnPageEnd(sessionHandles, { closing, page: window });
+  // The variables that the started session received (docs/spec/session-environment.md#handle). A reconnect opens the program with them,
+  // and they leave the memory when the surface closes or the page unloads. Null until terminal.session.start redeems a handle.
+  let startedEnv = null;
+  closing.addEventListener("abort", () => { startedEnv = null; }, { once: true });
+  window.addEventListener("pagehide", () => { startedEnv = null; }, { once: true });
   const launch = launchOf(tab.params);
   // A tab whose start parameters name an owned session shows that session and opens none of its own (docs/spec/owned-sessions.md#tab-attachment).
   const ownedSession = tab.params?.session ?? null;
   if (ownedSession !== null && (typeof ownedSession !== "string" || ownedSession.length === 0)) {
     throw new Error("tab session must be a non-empty text");
   }
-  if (ownedSession !== null && (launch.program !== null || launch.role !== null || launch.handle !== null)) {
-    throw new Error("tab session excludes program, role and handle");
+  if (ownedSession !== null && (launch.program !== null || launch.role !== null || launch.deferred)) {
+    throw new Error("tab session excludes program, role and deferred");
   }
   const shell = launch.program === null && ownedSession === null ? settings.read().shell : null;
   if (launch.program === null && ownedSession === null && (typeof shell !== "string" || shell.length === 0)) {
@@ -1746,7 +1751,6 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   }
   // The log and the status of the session show the program and its arguments and the count of the variables, never their values.
   const shownTarget = launch.program === null ? { shell } : { program: launch.program, args: launch.args };
-  const target = launch.handle === null ? shownTarget : { ...shownTarget, env: sessionHandles.redeem(launch.handle) };
   // The tab parameter `directory` names the directory that the session starts in (docs/spec/tab-directory.md). It is refused, with no session,
   // when it is not an absolute path, and without it the start follows the origin rule below.
   const paramDirectory = tab.params?.directory ?? null;
@@ -1793,7 +1797,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   };
   const openSession = () => {
     if (ownedSession !== null) return attachOwnedSession(ownedSession);
-    runtime.log.info("session.open", { ...shownTarget, environment: target.env?.length ?? 0, directory: working });
+    const target = startedEnv === null ? shownTarget : { ...shownTarget, env: startedEnv };
+    runtime.log.info("session.open", { ...shownTarget, environment: startedEnv?.length ?? 0, directory: working });
     return terminal.send(id, { operation: "open", image: "view", ...target,
       ...(working === null ? {} : { directory: working }) });
   };
@@ -1812,6 +1817,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // 새 연결의 서비스는 테마·글꼴·커서 정책을 모르므로 다시 보낸다 — 글꼴의 중복 제거
   // 캐시(requested)를 지우고 같은 값을 다시 보낸다.
   const bootstrapSession = async () => {
+    // A deferred tab opens its session only when terminal.session.start has redeemed a handle.
+    if (launch.deferred && startedEnv === null) return;
     applyTitle();
     await openSession();
     // Restore semantic demand before the fresh read; raster visibility does
@@ -3364,6 +3371,13 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       unfocused: cursor.unfocused, ...policy,
     }));
     await expose.command("terminal.paste", pasteText);
+    await expose.command("terminal.session.stage", async ({ variables }) => ({ handle: sessionHandles.stage(variables) }));
+    await expose.command("terminal.session.start", async ({ handle }) => {
+      if (!launch.deferred) throw new Error("session is not deferred");
+      if (startedEnv !== null) throw new Error("session already started");
+      startedEnv = sessionHandles.redeem(handle);
+      rerunBootstrap().catch((error) => reportInputError(error));
+    });
     await expose.command("terminal.scrollback.set", async ({ offset } = {}) => {
       if (!Number.isInteger(offset) || offset < 0) throw new Error(`terminal.scrollback.set requires a nonnegative integer offset: ${String(offset)}`);
       await terminal.send(id, { operation: "viewport", offset });

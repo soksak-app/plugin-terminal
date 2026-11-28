@@ -33,6 +33,9 @@
             "string",
             "null"
           ]
+        },
+        "deferred": {
+          "type": "boolean"
         }
       }
     },
@@ -1489,6 +1492,57 @@
       }
     ],
     "commands": [
+      {
+        "name": "terminal.session.stage",
+        "description": "Stores the variables of the session of this tab in the memory of its page and returns the handle that terminal.session.start redeems once. The values are secret: the command runtime records none of them (docs/spec/session-environment.md#handle).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "variables": {
+              "type": "array",
+              "secret": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "value"]
+              }
+            }
+          },
+          "required": ["variables"]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string"
+            }
+          },
+          "required": ["handle"]
+        }
+      },
+      {
+        "name": "terminal.session.start",
+        "description": "Opens the session of a deferred tab with the variables that terminal.session.stage staged under the handle on the same page, and redeems the handle once (docs/spec/session-environment.md#deferred-start).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string"
+            }
+          },
+          "required": ["handle"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
       {
         "name": "terminal.input",
         "description": "Sends the bytes to the terminal session as one input as UTF-8 text and does not add Enter; a program that submits a line must use terminal.submit.",

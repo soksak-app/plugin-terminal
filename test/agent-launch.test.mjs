@@ -4,15 +4,15 @@ import { launchOf } from "../ui/agent-role.js";
 
 // The start parameters of a terminal tab that runs an agent CLI (core docs/spec/agent-roles.md#start-parameters).
 test("absent parameters start the shell", () => {
-  assert.deepEqual(launchOf(null), { program: null, args: [], role: null, handle: null });
-  assert.deepEqual(launchOf({}), { program: null, args: [], role: null, handle: null });
+  assert.deepEqual(launchOf(null), { program: null, args: [], role: null, deferred: false });
+  assert.deepEqual(launchOf({}), { program: null, args: [], role: null, deferred: false });
 });
 
 test("a program with its arguments and a role is read as given", () => {
   assert.deepEqual(launchOf({ program: "claude", args: ["--model", "haiku"], role: "reviewer" }),
-    { program: "claude", args: ["--model", "haiku"], role: "reviewer", handle: null });
+    { program: "claude", args: ["--model", "haiku"], role: "reviewer", deferred: false });
   assert.deepEqual(launchOf({ program: "/usr/local/bin/codex", args: [], role: null }),
-    { program: "/usr/local/bin/codex", args: [], role: null, handle: null });
+    { program: "/usr/local/bin/codex", args: [], role: null, deferred: false });
 });
 
 test("args without a program are refused with args require program", () => {
