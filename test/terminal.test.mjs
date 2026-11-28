@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { beforeEach } from "node:test";
 import { shellQuotePath } from "./fixtures/plugin-api/index.mjs";
-import { callsOf, openTerminal, requests, sidecarSends, SURFACE } from "./fixtures/view-page.mjs";
+import { callsOf, openTerminal, requests, sidecarSends, sidecarState, SURFACE } from "./fixtures/view-page.mjs";
 import { applyScreenMessage, screenHash } from "./fixtures/plugin-api/screen-hash.mjs";
 import * as terminalDiagnostics from "../ui/terminal-diagnostics.js";
 import { screenMessage } from "./screen-message.mjs";
@@ -817,20 +817,16 @@ test("a session opens the shell that the shell setting names", async (t) => {
   assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login" });
 });
 
-test("a tab whose start parameters name an owned session attaches to it and opens no session of its own", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar({ attach: (body) => ({ session: body.session, attached: true }) });
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(),
-    tab: { title() {}, footer() {}, directory() {}, notify() {}, error() {}, params: { session: "owned-1" } },
-    settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
-    runtime: { ...capturedLog().runtime, status: { watch: () => () => {} } },
-    window: { TextEncoder },
+test("a tab whose start parameters name an owned session attaches to it and opens no session of its own", { timeout: 20000 }, async (t) => {
+  // The sidecar answers an attach in a message that carries the correlation identifier of the attach request.
+  const view = await openTerminal(t, {
+    params: { session: "owned-1" },
+    sidecar: (body) => (body.operation === "attach" ? { reply: { session: "owned-1", attached: true } } : null),
   });
-  const operations = fakeSidecar.getMessages().map(({ body }) => body.operation);
+  const attach = sidecarSends(view).find(({ body }) => body.operation === "attach");
+  assert.ok(attach, "the attach request is sent");
+  const operations = sidecarSends(view).map(({ body }) => body.operation);
   assert.equal(operations.includes("open"), false, "an owned session attach sends no open");
-  const attach = fakeSidecar.getMessages().find((message) => message.body.operation === "attach");
   assert.deepEqual(attach.body, { operation: "attach", session: "owned-1" });
 });
 

@@ -46,6 +46,9 @@ export function createViewBridge({ handler, report } = {}) {
     rec,
     runtime: {
       theme: (fn) => subscribe("theme", null, fn, "runtime.theme"),
+      // The status watch delivers the values that the host pushes for the name (view.status.* cases of plugin-api contract); the watch
+      // answers its release function, which ends the delivery.
+      status: { watch: (name, fn) => subscribe("status", name, fn, "runtime.status.watch") },
       textSize: {
         read: (...args) => rec.answer("runtime.textSize.read", args),
         on: (fn) => subscribeAsync("textSize", null, fn, "runtime.textSize.on"),

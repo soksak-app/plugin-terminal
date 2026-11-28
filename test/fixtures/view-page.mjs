@@ -92,7 +92,8 @@ function installGlobals(window) {
  * Opens the terminal view and loads its page. Options:
  *
  *     diagnostic    whether the build is a diagnostic build (the start values carry the diagnostic declaration)
- *     sidecar       function(body, {id}) that answers each runtime.sidecar.send: its return value is the result, a throw is the error
+ *     sidecar       function(body, {id}) that answers each runtime.sidecar.send: its return value is the result, a throw is the error;
+ *                   {reply} delivers the reply as the sidecar message of the request, which carries the request's identifiers
  *     region        the answers of the region of the composition: {focus, setCaret}; a function of the arguments, its value is the answer
  *     create        function(elements, view) that runs at each composition.create before it answers, as the host delivers the input
  *                   in the answer of the creation
@@ -153,7 +154,12 @@ export async function openTerminal(t, { diagnostic = true, sidecar = () => null,
     }
     rec.arrange("runtime.clipboard.read", () => null);
     rec.arrange("calls.request", (command, params) => track(Promise.resolve().then(() => {
-      if (command === "runtime.sidecar.send") return sidecar(params.body, { id: params.id });
+      if (command === "runtime.sidecar.send") {
+        const answer = sidecar(params.body, { id: params.id });
+        // An answer of the form {reply} is the message that the host delivers for the request, with the identifiers of the request.
+        if (answer?.reply !== undefined) bridge.push("sidecar.message", params.id, answer.reply, params.cids);
+        return answer?.reply !== undefined ? null : answer;
+      }
       if (["tab.title", "tab.footer", "tab.directory", "tab.notify", "tab.error", "runtime.links.open"].includes(command)) return null;
       throw new Error(`the plugin API fixture has no answer for the call ${command}`);
     })));
@@ -231,6 +237,12 @@ export const compositionCalls = (view) => view.bridge.rec.calls.filter(({ method
 /** The sends of the terminal to its sidecar session, in order: {id, body, cids}. */
 export const sidecarSends = (view) => callsOf(view, "calls.request").filter(([command]) => command === "runtime.sidecar.send")
   .map(([, { id, body, cids }]) => ({ id, body, cids }));
+
+/** Delivers a value of a status that the page watches, as the host does, and waits until the page has handled it. */
+export async function statusValue(view, name, value) {
+  view.push("status", name, value);
+  await view.settled();
+}
 
 /** Delivers a sidecar message of the session of the surface to the view, and waits until the page has handled it. */
 export async function sidecarState(view, body, cids) {
