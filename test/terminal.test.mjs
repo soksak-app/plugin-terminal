@@ -3822,41 +3822,33 @@ test("input of a caller does not wait for a session whose open failed", { timeou
     "a refused input is not sent later");
 });
 
-test("input of a caller does not wait for a connection that failed", { timeout: 10000 }, async () => {
-  FakeResizeObserver.reset();
-  const sidecar = createFakeSidecar();
-  const expose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: { TextEncoder },
-  });
-  openSession(sidecar);
-  const input = expose.getCommand("terminal.input");
-  const inputs = () => sidecar.getMessages().filter(({ body }) => body.operation === "input");
-  // A wait ends by the send that makes its predicate hold.
-  const settle = (predicate) => sidecar.until(predicate);
-
-  sidecar.triggerEvent("test-session", { event: "connection", connected: false, reason: "spawn failed" });
-  await assert.rejects(input({ bytes: "down" }), /sidecar connection failed: spawn failed/, "input during the failed connection ends at once");
+test("input of a caller does not wait for a connection that failed", { timeout: 10000 }, async (t) => {
+  const view = await openTerminal(t);
+  const inputs = () => sidecarSends(view).filter(({ body }) => body.operation === "input");
+  // The page sends its focus action before the buffered input, so the inserts are the messages that carry an insert action.
+  const inserts = () => inputs().filter(({ body }) => body.actions.some((action) => action.type === "insert"));
+  await sidecarState(view, { event: "connection", connected: false, reason: "spawn failed" });
+  await assert.rejects(view.exposure.run("terminal.input", { bytes: "down" }), /sidecar connection failed: spawn failed/,
+    "input during the failed connection ends at once");
 
   // A connection that comes back reopens the session, and input waits for that open.
-  sidecar.triggerEvent("test-session", { event: "connection", connected: true });
-  const waiting = input({ bytes: "reopening" });
+  await sidecarState(view, { event: "connection", connected: true });
+  const waiting = view.exposure.run("terminal.input", { bytes: "reopening" });
+  // The rejection is asserted before the event that rejects it, so no rejection is left unhandled.
+  const waitingFails = assert.rejects(waiting, /sidecar connection failed: closed/, "the input that waited ends with the reason");
   assert.equal(inputs().length, 0, "input waits while the session reopens");
   // A reopening that ends in a failed connection ends the input that waited.
-  sidecar.triggerEvent("test-session", { event: "connection", connected: false, reason: "closed" });
-  await assert.rejects(waiting, /sidecar connection failed: closed/, "the input that waited ends with the reason");
-  assert.equal(expose.getStatus("terminal.session").readFn().error, "sidecar connection failed: closed",
+  await sidecarState(view, { event: "connection", connected: false, reason: "closed" });
+  await waitingFails;
+  assert.equal((await view.exposure.read("terminal.session")).error, "sidecar connection failed: closed",
     "the session reports the connection, and the refused callers do not replace it");
 
-  sidecar.triggerEvent("test-session", { event: "connection", connected: true });
-  const reopened = input({ bytes: "flows" });
-  sidecar.triggerEvent("test-session", { event: "session", sessionId: "s1" });
+  await sidecarState(view, { event: "connection", connected: true });
+  const reopened = view.exposure.run("terminal.input", { bytes: "flows" });
+  await sidecarState(view, { event: "session", sessionId: "s1" });
   await reopened;
-  // Waits until input flows into the session that reopened.
-  await settle(() => inputs().length === 1);
-  assert.deepEqual(inputs()[0].body.actions, [{ type: "insert", text: "flows", replacementRange: null, attributed: false }],
-    "a refused input is not sent later");
+  assert.deepEqual(inserts().map(({ body }) => body.actions.filter((action) => action.type !== "focus")),
+    [[{ type: "insert", text: "flows", replacementRange: null, attributed: false }]], "input flows once into the session that reopened");
 });
 
 test("input that a respawned service refused flows into the session that reopens", { timeout: 10000 }, async () => {
