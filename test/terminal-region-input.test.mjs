@@ -431,3 +431,29 @@ test("native focus transaction and cursor state route without moving an unframed
   assert.deepEqual(sidecarSends(view).filter(({ body }) => body.operation === "input" && body.actions[0]?.type === "focus").at(-1).body.actions,
     [{ type: "focus", focused: false }], "resign focus is kept as the false focus action");
 });
+
+test("modified native character keys preserve their text before and after session open", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  const action = inputKey("Char", "c", { ctrl: true });
+  // The key before the session opens waits for it; its handling is awaited after the state.
+  const waiting = view.composition.input(inputEvent([action]));
+  await view.settled();
+  await sidecarState(view, OPEN_STATE);
+  await waiting;
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([action]));
+  // The focus sync that the session sends at open is not a key, so only the key sends are compared.
+  const keys = inputs(view, 0).filter(({ actions }) => actions[0]?.type === "key").map(({ actions }) => actions[0]);
+  assert.deepEqual(keys, [action, action], "the key is sent before and after the session opens");
+  assert.equal(inputs(view, before).length, 1, "the key after the open is sent once");
+});
+
+test("terminal.input command sends an insert action with current preedit", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await view.exposure.run("terminal.input", { bytes: "ls\r" });
+  const sent = inputs(view, before)[0];
+  assert.deepEqual(sent.actions, [inputInsert("ls\r")]);
+  assert.deepEqual(sent.preedit, { text: "", markedRange: null, selectedRange: null, replacementRange: null, attributed: false });
+});

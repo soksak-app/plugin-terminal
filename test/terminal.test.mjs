@@ -408,24 +408,6 @@ function createFakeExpose({ followScreen = true } = {}) {
   };
 }
 
-test("modified native character keys preserve their text before and after session open", async () => {
-  const attach = createFakeAttachImage();
-  const sidecar = createFakeSidecar();
-  let region;
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)),
-    sidecar, expose: createFakeExpose(),
-    window: { TextEncoder },
-  });
-  const action = inputKey("Char", "c", { ctrl: true });
-  region._trigger("input", inputEvent([action]));
-  openSession(sidecar);
-  region._trigger("input", inputEvent([action]));
-  const inputs = () => sidecar.getMessages().filter(({ body }) => body.operation === "input");
-  await sidecar.until(() => inputs().length === 2);
-  assert.deepEqual(inputs().map(({ body }) => body.actions[0]), [action, action]);
-});
-
 test("native image errors remain visible after later session state updates", async () => {
   const attach = createFakeAttachImage();
   const sidecar = createFakeSidecar();
@@ -592,45 +574,6 @@ test("an input event dispatched before the composition creation answers reaches 
 });
 
 // terminal.input inserts text through the same action and preedit contract as a region transaction.
-test("terminal.input command sends an insert action with current preedit", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const fakeView = createFakeView();
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 1,
-  };
-
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    scale: 1,
-    window: fakeWindow,
-  });
-
-  // ResizeObserver 콜백으로 open 을 보내고 state 이벤트로 세션을 연다
-  openSession(fakeSidecar);
-
-  // terminal.input 명령을 호출한다
-  const inputCommand = fakeExpose.getCommand("terminal.input");
-  assert(inputCommand, "terminal.input command registered");
-
-  fakeSidecar.reset();
-  await inputCommand({ bytes: "ls\r" });
-
-  // sidecar 메시지를 확인한다
-  const messages = fakeSidecar.getMessages();
-  const inputMessage = messages.find((m) => m.body.operation === "input");
-  assert(inputMessage, "input transaction sent");
-  assert.deepEqual(inputMessage.body.actions, [inputInsert("ls\r")]);
-  assert.deepEqual(inputMessage.body.preedit, { text: "", markedRange: null, selectedRange: null, replacementRange: null, attributed: false });
-});
-
 // terminal.submit sends the text as one paste and Enter as a separate input after the reply of the paste (docs/spec/submit.md).
 async function startSubmitTerminal({ answers = true } = {}) {
   FakeResizeObserver.reset();
