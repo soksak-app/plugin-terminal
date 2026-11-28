@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P141-1-3-1-2: 세션을 기다리는 region 입력 시험을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌린다. 시험은 `test/terminal.test.mjs`에서 옮겨졌다. Red: `ui/terminal.js`의 flush 순서를 뒤집으면 순서 검사가 실패한다 (`actual`은 Enter 입력, `expected`는 insert 입력; 0 pass, 1 fail). Green: region 시험 파일이 1 of 1 통과한다.
 - P141-2: view sidecar 시험은 stand-in `fakeView` 대신 실제 view page를 돌린다. page는 sidecar 요청과 구독마다 sidecar 이름을 기록한다. Red: port의 sidecar 이름을 바꾸면 send 시험과 구독 시험이 실패한다. Green: `test/view-sidecar.test.mjs`가 2개 모두 통과한다.
 - P206-1: 인수 검사는 `roles.json`을 core의 host가 읽는 형식 3과 빈 `files` 목록으로 쓴다(core F1063-2). 쓰는 코드는 `acceptance/roles-file.mjs`이며, `test/roles-file.test.mjs`가 확인한다. Red: `actual: 2, expected: 3`으로 실패했고, Green에서 `test/`가 537/537 통과한다.
 - P239: 같은 idle session의 두 번째 view는 sidecar가 가진 program state를 읽는다(core F1171). test는 page가 열릴 때 보내는 program status read를 고정하며, page code는 바뀌지 않는다.

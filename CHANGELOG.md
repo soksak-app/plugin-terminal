@@ -1,5 +1,6 @@
 # Changelog
 
+- P141-1-3-1-2: The region input that waits for the session runs on the real view page in `test/terminal-region-input.test.mjs`. The test moves out of `test/terminal.test.mjs`. Red: the flush order reversed in `ui/terminal.js` fails the order assertion (`actual` the Enter input, `expected` the insert input; 0 pass, 1 fail). Green: the region test file passes 1 of 1.
 - P141-2: The view sidecar test runs the real view page, which records each sidecar send and subscription with its sidecar name, in place of the stand-in `fakeView`. Red: a changed sidecar name in the port fails the send test and the subscription test. Green: `test/view-sidecar.test.mjs` passes 2 of 2.
 - P206-1: The acceptance writes `roles.json` in format 3 with an empty `files` list, the format that the hosts of core read (core F1063-2). The writer is `acceptance/roles-file.mjs`, which `test/roles-file.test.mjs` checks: Red failed with `actual: 2, expected: 3`; Green passes, and `test/` passes 537 of 537.
 - P239: A second view of an idle session reads the program state that the sidecar holds (core F1171). The test pins the program status read that the page sends at open; the page code is unchanged.

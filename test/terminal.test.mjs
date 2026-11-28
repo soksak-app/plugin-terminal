@@ -4978,62 +4978,6 @@ test("missing_surface_id_throws: startTerminal throws when surface id missing", 
   }
 });
 
-test("region input is buffered in order until sidecar state opens the session", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose({ followScreen: false });
-  
-  // 초기 크기가 0인 view를 만든다
-  const fakeView = Object.assign(createFakeView(), { clientWidth: 0, clientHeight: 0 });
-
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 1,
-  };
-
-  let regionReference = null;
-  const patchedAttachImage = function(view, name, sidecar) {
-    const result = fakeAttachImage.function(view, name, sidecar);
-    regionReference = result;
-    return result;
-  };
-
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: patchedAttachImage,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    scale: 1,
-    window: fakeWindow,
-  });
-
-  // 크기가 0인 상태에서 region 이벤트를 보낸다
-  regionReference._trigger("input", inputEvent([inputInsert("a")]));
-  regionReference._trigger("input", inputEvent([inputKey("Enter")]));
-
-  // open만 전송되고 입력은 bounded startup queue에 남는다.
-  let messages = sessionMessages(fakeSidecar);
-  assert.equal(messages.length, 1, "only open is sent before the session exists");
-  assert.equal(messages[0].body.operation, "open", "first message is open");
-  assert.deepEqual(messages[0].body, { operation: "open", image: "view", shell: "/bin/sh" });
-
-  // 사이드카가 state 이벤트로 세션을 연다
-  fakeSidecar.triggerEvent("test-session", { event: "state", sessionId: "s1", cols: 100, rows: 50, cellWidth: 8, cellHeight: 16 });
-  // The open session also reads its terminal state (core docs/spec/terminal-state.md#state-read), once.
-  const reads = new Set(["shell.state.read", "program.status.read"]);
-  const inputs = () => sessionMessages(fakeSidecar).filter(({ body }) => !reads.has(body.operation));
-  await fakeSidecar.until(() => inputs().length >= 3);
-
-  assert.deepEqual(sessionMessages(fakeSidecar).filter(({ body }) => reads.has(body.operation)).map(({ body }) => body.operation),
-    ["shell.state.read", "program.status.read"], "the open session reads its state and its program status once");
-  messages = inputs();
-  assert.equal(messages.length, 3, "open and two inputs are sent after state");
-  assert.deepEqual(messages[1].body.actions, [inputInsert("a")]);
-  assert.deepEqual(messages[2].body.actions, [inputKey("Enter")]);
-});
-
 test("startup input overflow is visible and does not report success", async () => {
   FakeResizeObserver.reset();
   const fakeAttachImage = createFakeAttachImage();
