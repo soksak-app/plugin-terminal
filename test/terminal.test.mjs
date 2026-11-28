@@ -2630,38 +2630,6 @@ test("a sidecar state with an invalid markedRange does not open the session or f
     "an explicit null markedRange remains null");
 });
 
-test("accepting native marked text writes it to the PTY exactly once", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  let regionReference;
-  const expose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(),
-    detachRegions: async () => {}, attachImage: (view, name, sidecar) => {
-      regionReference = fakeAttachImage.function(view, name, sidecar);
-      return regionReference;
-    },
-    sidecar: fakeSidecar,
-    expose,
-    scale: 1,
-    window: { ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 },
-  });
-  FakeResizeObserver.triggerAll();
-  openSession(fakeSidecar);
-
-  // macOS unmarkText 가 보고하는 순서: 조합 해제 뒤 확정 insert 하나.
-  regionReference._trigger("input", inputEvent([], inputPreedit("한글", { attributed: true })));
-  regionReference._trigger("input", inputEvent([inputInsert("한글", { replacementRange: { location: 0, length: 2 } })], inputPreedit()));
-  // The insert is the last input of the two events, and the inputs reach the sidecar in order.
-  await fakeSidecar.untilMessage((body) => body.operation === "input" && body.actions.some(({ type }) => type === "insert"));
-
-  assert.equal(expose.getStatus("terminal.compose").readFn().text, "", "the accepted preedit must clear");
-  const byteInputs = fakeSidecar.getMessages().filter(({ body }) => body.operation === "input" && body.actions.some(({ type }) => type === "insert"));
-  assert.deepEqual(byteInputs.map(({ body }) => body.actions[0].text), ["한글"],
-    "accepted marked text is committed once");
-});
-
 test("a terminal without a diagnostic module registers no diagnostic entries", async () => {
   FakeResizeObserver.reset();
   const expose = createFakeExpose();
@@ -2676,58 +2644,6 @@ test("a terminal without a diagnostic module registers no diagnostic entries", a
   assert.equal(expose.getCommand("terminal.compose.update"), undefined);
   assert.equal(expose.getCommand("terminal.ime.trace"), undefined);
   assert.equal(expose.getStatus("terminal.ime.trace"), undefined);
-});
-
-test("terminal.compose.update exposes ordered preedit changes without writing partial text to the PTY", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const expose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(),
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose,
-    diagnostics: terminalDiagnostics,
-    scale: 1,
-    window: { ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 },
-  });
-  FakeResizeObserver.triggerAll();
-  openSession(fakeSidecar);
-
-  const update = expose.getCommand("terminal.compose.update");
-  assert.equal(typeof update, "function", "preedit must have a declared command entry point");
-  for (const text of ["ㅎ", "하", "한"]) {
-    await update({ text, markedRange: { location: 0, length: text.length }, selectedRange: { location: text.length, length: 0 }, attributed: true });
-    assert.equal(expose.getStatus("terminal.compose").readFn().text, text);
-  }
-  const inputMessages = fakeSidecar.getMessages().filter(({ body }) => body.operation === "input");
-  assert.deepEqual(inputMessages.map(({ body }) => body.preedit?.text), ["ㅎ", "하", "한"]);
-  assert.deepEqual(inputMessages.map(({ body }) => body.actions), [[], [], []],
-    "preedit updates use empty action lists and never become PTY bytes");
-});
-
-test("terminal.compose.update rejects malformed ranges instead of replacing them with empty ranges", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const expose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(),
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose,
-    diagnostics: terminalDiagnostics,
-    scale: 1,
-    window: { ResizeObserver: FakeResizeObserver, TextEncoder, devicePixelRatio: 1 },
-  });
-  FakeResizeObserver.triggerAll();
-
-  await assert.rejects(expose.getCommand("terminal.compose.update")({
-    text: "한", markedRange: { location: 0, length: 1 }, selectedRange: { location: -1, length: 0 },
-  }), /IME range must contain nonnegative integer location and length/);
-  assert.equal(fakeSidecar.getMessages().some(({ body }) => body.operation === "input"), false,
-    "invalid compose input must not be sent");
 });
 
 test("terminal.ime.trace records native transactions and terminal input, and reports overflow", async () => {

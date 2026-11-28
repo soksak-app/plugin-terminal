@@ -350,3 +350,38 @@ test("native compose rejects missing and out-of-text markedRanges before status 
     });
   }
 });
+
+test("accepting native marked text writes it to the PTY exactly once", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  // The order that macOS unmarkText reports: the composition ends, then one committed insert.
+  await regionInput(view, inputEvent([], inputPreedit("한글", { attributed: true })));
+  await regionInput(view, inputEvent([inputInsert("한글", { replacementRange: { location: 0, length: 2 } })], inputPreedit()));
+  assert.equal((await view.exposure.read("terminal.compose")).text, "", "the accepted preedit must clear");
+  assert.deepEqual(insertTexts(view, before), ["한글"], "accepted marked text is committed once");
+});
+
+test("terminal.compose.update exposes ordered preedit changes without writing partial text to the PTY", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  for (const text of ["ㅎ", "하", "한"]) {
+    await view.exposure.run("terminal.compose.update", { text, markedRange: { location: 0, length: text.length },
+      selectedRange: { location: text.length, length: 0 }, attributed: true });
+    assert.equal((await view.exposure.read("terminal.compose")).text, text);
+  }
+  const sent = inputs(view, before);
+  assert.deepEqual(sent.map(({ preedit }) => preedit.text), ["ㅎ", "하", "한"]);
+  assert.deepEqual(sent.map(({ actions }) => actions), [[], [], []], "preedit updates use empty action lists and never become PTY bytes");
+});
+
+test("terminal.compose.update rejects malformed ranges instead of replacing them with empty ranges", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const sentBefore = sessionSends(view).length;
+  await assert.rejects(view.exposure.run("terminal.compose.update", {
+    text: "한", markedRange: { location: 0, length: 1 }, selectedRange: { location: -1, length: 0 },
+  }), /IME range must contain nonnegative integer location and length/);
+  assert.equal(inputs(view, sentBefore).length, 0, "invalid compose input must not be sent");
+});
