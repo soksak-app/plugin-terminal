@@ -197,3 +197,34 @@ test("the background session takes the start directory and the program parameter
     params: { program: "program", args: "args", directory: "directory" },
   });
 });
+
+// The settings are declared in the declaration form (docs/spec/settings.md#declarations): a page of sections of items, one item for
+// each key the plugin declares, and the maker is declared as the other plugin repositories declare it.
+test("the settings are one page of sections of items, one item for each key, and the maker is soksak", () => {
+  assert.equal(manifest.maker, "soksak");
+  assert.ok(Array.isArray(manifest.settings), "settings is an array of pages");
+  assert.deepEqual(manifest.settings.map((page) => page.id), ["terminal"]);
+  const keys = manifest.settings[0].sections.flatMap((section) => section.items.map((item) => item.key));
+  const declared = [
+  "cursor.shape",
+  "cursor.blink",
+  "cursor.interval",
+  "cursor.idleTimeout",
+  "cursor.unfocused",
+  "clipboard.program",
+  "font.family",
+  "shell",
+  "title",
+  "notifications",
+  "scrollbar.track",
+  "scrollbar.thumb",
+  "scrollReadQuiet",
+  "scrollbar.width",
+  "scrollbar.shape",
+  "padding.top",
+  "padding.right",
+  "padding.bottom",
+  "padding.left",
+  ];
+  assert.deepEqual([...keys].sort(), [...declared].sort());
+});
