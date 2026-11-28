@@ -2,7 +2,7 @@
 // opens the session, on the real view page (test/fixtures/view-page.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inputEvent, inputInsert, inputKey, inputPreedit, openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
+import { compositionCalls, inputEvent, inputInsert, inputKey, inputPreedit, openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
 
 
 // The sends of the session that are not render sync: the font, cursor and screen reads are the page's drawing, as in terminal.test.mjs.
@@ -384,4 +384,50 @@ test("terminal.compose.update rejects malformed ranges instead of replacing them
     text: "한", markedRange: { location: 0, length: 1 }, selectedRange: { location: -1, length: 0 },
   }), /IME range must contain nonnegative integer location and length/);
   assert.equal(inputs(view, sentBefore).length, 0, "invalid compose input must not be sent");
+});
+
+test("terminal.ime.trace records native transactions and terminal input, and reports overflow", { timeout: 30000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  await view.exposure.run("terminal.ime.trace", { action: "start" });
+  const first = inputEvent([inputKey("Char", "d"), inputInsert("d")]);
+  const second = inputEvent([], inputPreedit("ㅎ"));
+  const third = inputEvent([inputInsert("한")]);
+  await regionInput(view, first);
+  await regionInput(view, second);
+  await regionInput(view, third);
+  const result = await view.exposure.run("terminal.ime.trace", { action: "stop" });
+  assert.equal(result.overflow, false);
+  assert.equal(Object.hasOwn(result, "frames"), false, "the IME input trace does not maintain a parallel screen-frame history");
+  assert.deepEqual(result.entries.map(({ kind }) => kind), [
+    "native-input", "terminal-input", "native-input", "terminal-input", "native-input", "terminal-input",
+  ]);
+  assert.deepEqual(result.entries.filter(({ kind }) => kind === "native-input").map(({ input }) => input),
+    [first, second, third].map(({ actions, preedit, errors }) => ({ actions, preedit, errors })));
+
+  await view.exposure.run("terminal.ime.trace", { action: "start" });
+  for (let i = 0; i < 257; i++) await regionInput(view, inputEvent([inputInsert("x")]));
+  const overflow = await view.exposure.read("terminal.ime.trace");
+  assert.equal(overflow.enabled, false);
+  assert.equal(overflow.overflow, true);
+  assert.equal((await view.exposure.read("terminal.session")).error, "IME diagnostic trace capacity exceeded");
+  await sidecarState(view, OPEN_STATE);
+  assert.equal((await view.exposure.read("terminal.session")).error, "IME diagnostic trace capacity exceeded",
+    "a state event hid the trace overflow");
+  await view.exposure.run("terminal.ime.trace", { action: "start" });
+  assert.equal((await view.exposure.read("terminal.session")).error, undefined, "a new trace did not resolve the overflow");
+});
+
+test("native focus transaction and cursor state route without moving an unframed caret", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, { event: "state", sessionId: "s1", cols: 10, rows: 4, cellWidth: 9, cellHeight: 18, cursor: { row: 2, col: 3 } });
+  await regionInput(view, inputEvent([{ type: "focus", focused: true }]));
+  assert.equal(compositionCalls(view).filter(({ method }) => method === "region.setCaret").length, 0,
+    "an unframed state cursor moved the native caret");
+  assert.equal((await view.exposure.read("terminal.session")).error, undefined, "a valid focus action was rejected");
+  const focusSends = sidecarSends(view).filter(({ body }) => body.operation === "input" && body.actions[0]?.type === "focus");
+  assert.deepEqual(focusSends.at(-1).body, { operation: "input", actions: [{ type: "focus", focused: true }], preedit: inputPreedit() });
+  await regionInput(view, inputEvent([{ type: "focus", focused: false }]));
+  assert.deepEqual(sidecarSends(view).filter(({ body }) => body.operation === "input" && body.actions[0]?.type === "focus").at(-1).body.actions,
+    [{ type: "focus", focused: false }], "resign focus is kept as the false focus action");
 });
