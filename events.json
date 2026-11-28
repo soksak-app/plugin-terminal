@@ -545,6 +545,297 @@
       },
       "description": "A change form arrived while the view awaited the full form that answers its screen read, and the view refused it; number and previous are the members of the change."
     },
+    "plugin.terminal.screen.rows.unmatched": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "count"
+        ]
+      },
+      "description": "A screen.rows reply of the sidecar arrived for a range that no terminal.screen.rows read waits for, such as a read that a connection change already ended; from and count are the range of the reply."
+    },
+    "plugin.terminal.messages.unmatched": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "refused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "refused"
+        ]
+      },
+      "description": "A reply of the sidecar arrived for a messages request that no longer waits, such as a request that the end of the sidecar connection or the close of the view already ended; refused is whether the reply is a refusal {error, reason}."
+    },
+    "plugin.terminal.messages.delivered": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "message",
+              "receipt",
+              "report-request",
+              "first",
+              "role-change",
+              "role-reread"
+            ]
+          },
+          "seq": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "reported",
+              "refused",
+              "skipped"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "path",
+          "from",
+          "state",
+          "reason"
+        ]
+      },
+      "description": "The page decided the delivery of a message, a receipt, a request of a missing report or a role message (core docs/spec/messaging.md#delivery): kind names the decision, seq and path are those of the file event and null for a kind without a file, from is the sender (soksak for a kind without a file), state is delivered, reported, refused or skipped, and reason is null for delivered and the reason otherwise."
+    },
+    "plugin.terminal.messages.notice": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "done",
+              "error",
+              "blocked",
+              "idle"
+            ]
+          },
+          "reported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "from",
+          "token",
+          "state",
+          "reported"
+        ]
+      },
+      "description": "The sidecar wrote the completion notice of a message of the registration (core docs/spec/messaging.md#completion-notice): path is the name of the notice, from the sender, token the token of the message, state the end state of the working period and reported the report flag."
+    },
+    "plugin.terminal.messages.receipt.ignored": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "description": "A receipt whose token has no decided entry was ignored (core docs/spec/messaging.md#delivery): path is the path of the receipt file."
+    },
+    "plugin.terminal.messages.dropped": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "held",
+              "delivered",
+              "reported",
+              "refused",
+              "skipped"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "state"
+        ]
+      },
+      "description": "An entry left the decided list of the registration, so its report requests stop and dropped counts it (core docs/spec/messaging.md#delivery): path and state are those of the entry."
+    },
+    "plugin.terminal.messages.role.stale": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "current": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{16}$"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "current"
+        ]
+      },
+      "description": "The core refused a confirmation of a screen line as stale, because the role changed after the line was written (core docs/spec/agent-roles.md#confirmation): fingerprint is the refused fingerprint of the line, and current is the fingerprint of the status when the refusal arrived, or null. The next not-busy report sends the reread request again; the refusal is not an error."
+    },
+    "plugin.terminal.messages.held": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "blocked",
+              "notice",
+              "composition",
+              "typing",
+              "input-held",
+              null
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "permission",
+              "question",
+              "auth",
+              null
+            ]
+          },
+          "pending": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "kind",
+          "pending"
+        ]
+      },
+      "description": "A hold of the injection of the messages started, changed its reason or ended (core docs/spec/messaging.md#hold-for-the-person): reason is the first reason that applies, or null at the end, kind is the kind of a blocked record or null, and pending is the number of messages that wait."
+    },
+    "plugin.terminal.clipboard.refused": {
+      "layer": "plugin",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "store",
+              "query"
+            ]
+          },
+          "policy": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "write"
+            ]
+          }
+        },
+        "required": [
+          "operation",
+          "policy"
+        ]
+      },
+      "description": "The clipboard.program setting refused an OSC 52 request of a program; operation is the store or query that was refused and policy is the setting value, and a refused query is answered with clipboard.reject."
+    },
     "plugin.terminal.frame": {
       "layer": "plugin",
       "class": "frame",

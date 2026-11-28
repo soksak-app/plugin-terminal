@@ -43,32 +43,43 @@ export async function mount(root, context) {
   const view = root.querySelector("#view");
   const scrollbar = { track: root.querySelector("#scrollbar"), thumb: root.querySelector("#thumb") };
   const padding = Object.fromEntries(["top", "right", "bottom", "left"].map((side) => [side, root.querySelector(`#padding-${side}`)]));
-  const composition = await context.composition.create({ regions: { view }, overlays: { scrollbar: scrollbar.track,
-    "padding-top": padding.top, "padding-right": padding.right, "padding-bottom": padding.bottom, "padding-left": padding.left } });
-  const image = composition.region("view");
+  // The terminal creates the composition when its input handler exists, and gives that handler at the creation
+  // (core docs/spec/surface-composition.md#page-api).
+  let composition = null;
+  // The composition is disposed once: the terminal detaches it when its start fails after the session opened, and the cleanup of
+  // this mount detaches it again, so both calls take the one release.
+  let disposing = null;
+  const detachRegions = () => composition === null ? undefined : (disposing ??= composition.dispose());
+  const attachImage = async (_view, name, { input }) => {
+    composition = await context.composition.create({ regions: { view }, overlays: { scrollbar: scrollbar.track,
+      "padding-top": padding.top, "padding-right": padding.right, "padding-bottom": padding.bottom, "padding-left": padding.left },
+      input: { view: input } });
+    return composition.region(name);
+  };
   const sidecar = context.runtime.sidecar(SIDECAR);
   let controller;
   try {
-    controller = await startTerminal({ id: context.surfaceId, closing: context.closing, view, padding, attachImage: () => image,
-      detachRegions: () => composition.dispose(), sidecar, scrollbar,
+    controller = await startTerminal({ id: context.surfaceId, closing: context.closing, view, padding, attachImage,
+      detachRegions, sidecar, scrollbar,
       expose: context.exposure, window, theme: context.runtime.theme, settings: context.runtime.settings,
       textSize: context.runtime.textSize, tab: context.tab, origin: context.origin, project: context.project,
       links: context.runtime.links,
       reportSurfaceError: (error) => context.status.report("error", error),
       diagnostics: context.diagnostics,
       clipboard: context.runtime.clipboard,
-      runtime: { log: context.runtime.log } });
+      runtime: { log: context.runtime.log, status: context.runtime.status } });
     if (!controller || typeof controller.dispose !== "function") {
       throw new TypeError("startTerminal must return { dispose() }");
     }
-    // A view is a separate document, so its press cannot reach the main document card's focus handler.
+    // A view is a separate document, so its press cannot reach the main document card's focus handler. A failed press is an
+    // input error of the terminal, which the command handler has already shown when the failure is its own.
     await context.exposure.bind(view, "terminal.focus", {}, {
       event: "pointerdown", when: (event) => event.button === 0,
-      failed: (error) => context.status.report("error", error),
+      failed: (error) => controller.reportInputError(error),
     });
   } catch (error) {
     const cleanup = await Promise.allSettled([
-      controller ? controller.dispose() : composition.dispose(),
+      controller ? controller.dispose() : detachRegions(),
       context.exposure.dispose(),
     ]);
     const failed = cleanup.filter((result) => result.status === "rejected").map((result) => result.reason);
@@ -86,14 +97,17 @@ export async function mount(root, context) {
 
 
 
-/** Mounts the page shell and reports terminal startup failures through the injected page reporter. */
-export async function mountPage(context, report, documentRef = document) {
+/**
+ * Mounts the page shell. A failed mount is the error of the tab, which the workbench shows in its toast with the reason and records
+ * (core docs/spec/plugins.md, tab.error); the page shows no terminal, so a record through runtime.error alone would reach only the log.
+ */
+export async function mountPage(context, documentRef = document) {
   const host = documentRef.body.appendChild(documentRef.createElement("div"));
   host.style.cssText = "height:100%";
   try {
     return await mount(host.attachShadow({ mode: "open" }), context);
   } catch (error) {
-    report(`view terminal: mount failed: ${error?.message ?? error}`);
+    context.tab.error(`terminal mount failed: ${error?.message ?? error}`);
     return null;
   }
 }

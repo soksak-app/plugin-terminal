@@ -1,5 +1,5 @@
 // Real-input-tier terminal check: selection, copy, paste and wheel of the terminal go through the path of a person's mouse and keyboard (window server, key window, menu key equivalents).
-// Run it only with `make test-app-real` in a run that the user approved.
+// Run it only with `make test-app-real`, which moves the pointer and presses keys.
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -448,7 +448,7 @@ for (const app of Object.values(APPS)) {
   });
 }
 
-// The check that opens a link opens an example.com tab in the default browser of the user. It runs only in a run that the user approved.
+// The check that opens a link opens an example.com tab in the default browser of the machine. It runs only with `make test-app-real`.
 const LINK = "https://example.com/soksak-link-check";
 
 for (const app of Object.values(APPS)) {

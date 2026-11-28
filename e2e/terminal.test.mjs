@@ -469,7 +469,7 @@ for (const app of Object.values(APPS)) {
     const surface = terminal.surface;
     await s.run("terminal.input", { bytes: "i=0; while [ $i -lt 60 ]; do echo row$i; i=$((i+1)); done\r" }, surface);
     await s.until("terminal.session", (session) => session.scrollback?.history > 0, "the rows did not exceed the screen", { surface });
-    // macOS clear sends ED 3 and ED 2. Runs the command exactly as the user reported it.
+    // macOS clear sends ED 3 and ED 2. Runs the command with the clear sequence that macOS sends.
     await s.run("terminal.input", { bytes: "clear; printf '\\n한\\n'\r" }, surface);
     await readScreenUntil(s, surface, (lines) => lines.some((line) => line.trim() === "한"), "the output after clear did not render");
     const session = await s.until("terminal.session", (value) => value.scrollback?.history === 0,

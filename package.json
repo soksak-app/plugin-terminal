@@ -1,6 +1,6 @@
 {
   "name": "@soksak/plugin-terminal",
-  "version": "0.0.43",
+  "version": "0.0.60",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.24.0",
@@ -11,17 +11,16 @@
     "url": "git+https://github.com/soksak-app/plugin-terminal.git"
   },
   "engines": {
-    "soksak": "^0.0.40"
+    "soksak": "^0.0.51"
   },
   "files": [
     "plugin.json",
-    "contract-copies.json",
     "diagnostics.json",
+    "ui/agent-role.js",
     "ui/terminal-diagnostics.js",
     "events.json",
     "ui/terminal.html",
     "ui/view.js",
-    "ui/view-clipboard.js",
     "ui/view-context.js",
     "ui/view-exposes.js",
     "ui/view-diagnostics.js",
@@ -31,11 +30,12 @@
     "ui/terminal.js"
   ],
   "scripts": {
-    "test": "node scripts/build-test.mjs && node --test test/"
+    "test": "node --import ./test/fixtures/plugin-api/register.mjs --test test/"
   },
   "devDependencies": {
-    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.14/soksak-kit-0.0.14.tgz",
-    "@soksak/window-check": "https://github.com/soksak-app/core/releases/download/v0.0.40/soksak-window-check-0.0.40.tgz",
+    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz",
+    "@soksak/plugin-api": "https://github.com/soksak-app/core/releases/download/v0.0.51/soksak-plugin-api-0.0.51.tgz",
+    "@soksak/window-check": "https://github.com/soksak-app/core/releases/download/v0.0.51/soksak-window-check-0.0.51.tgz",
     "acorn": "^8.19.0",
     "ajv": "8.20.0",
     "jsdom": "^30.1.1"

@@ -6,9 +6,45 @@
   "icon": "<rect x=\"2\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"/><circle cx=\"5\" cy=\"7\" r=\"1.5\"/><path d=\"M8 9l2-2m-2 0l2 2\"/>",
   "surface": {
     "drop": "terminal.drop",
+    "program": "terminal.program-state",
+    "params": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "directory": {
+          "type": "string"
+        },
+        "program": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
     "menu": [
-      { "command": "terminal.copy", "title": "복사" },
-      { "command": "terminal.paste", "title": "붙여넣기" }
+      {
+        "command": "terminal.copy",
+        "title": "복사"
+      },
+      {
+        "command": "terminal.paste",
+        "title": "붙여넣기"
+      }
     ],
     "composition": {
       "kind": "view",
@@ -22,7 +58,13 @@
           "input": "dom"
         }
       ],
-      "overlays": ["scrollbar", "padding-top", "padding-right", "padding-bottom", "padding-left"]
+      "overlays": [
+        "scrollbar",
+        "padding-top",
+        "padding-right",
+        "padding-bottom",
+        "padding-left"
+      ]
     }
   },
   "events": "events.json",
@@ -35,14 +77,23 @@
       "description": "block은 칸 전체, underline은 밑줄, beam은 세로 막대로 그린다. 프로그램이 모양을 정하면 그 모양을 쓴다.",
       "type": "enum",
       "default": "block",
-      "values": ["block", "underline", "beam"]
+      "values": [
+        "block",
+        "underline",
+        "beam"
+      ]
     },
     "cursor.blink": {
       "label": "커서 깜박임",
       "description": "Never는 늘 멈추고 Always는 늘 깜박인다. Off는 멈춘 채로 시작하고 On은 깜박이며 시작하며, 둘 다 프로그램의 요청을 따른다.",
       "type": "enum",
       "default": "Off",
-      "values": ["Never", "Off", "On", "Always"]
+      "values": [
+        "Never",
+        "Off",
+        "On",
+        "Always"
+      ]
     },
     "cursor.interval": {
       "label": "깜박임 간격(ms)",
@@ -64,14 +115,24 @@
       "description": "터미널이 입력을 받지 않을 때의 커서. hollow는 빈 네모, solid는 채운 네모, underline과 beam은 그 모양이며, unchanged는 포커스가 있을 때와 같다.",
       "type": "enum",
       "default": "hollow",
-      "values": ["hollow", "solid", "underline", "beam", "unchanged"]
+      "values": [
+        "hollow",
+        "solid",
+        "underline",
+        "beam",
+        "unchanged"
+      ]
     },
     "clipboard.program": {
       "label": "프로그램의 클립보드 사용",
-      "description": "deny는 터미널 프로그램이 OSC 요청으로 클립보드를 읽고 쓰는 것을 막고, allow는 허용한다. 사용자가 직접 붙여넣는 것에는 영향이 없다.",
+      "description": "터미널 프로그램이 OSC 52 요청으로 클립보드를 쓰고 읽는 것을 정한다. write는 쓰기만 허용하고 읽기는 막으며, allow는 둘 다 허용하고, deny는 둘 다 막는다. 막힌 요청은 오류로 보이지 않고 기록된다. 사용자가 직접 복사하고 붙여넣는 것에는 영향이 없다.",
       "type": "enum",
-      "default": "deny",
-      "values": ["deny", "allow"]
+      "default": "write",
+      "values": [
+        "deny",
+        "write",
+        "allow"
+      ]
     },
     "font.family": {
       "label": "글꼴",
@@ -92,14 +153,20 @@
       "description": "program은 프로그램이 보낸 제목을 탭에 보이고, name은 프로그램 제목을 쓰지 않고 탭 이름을 유지한다.",
       "type": "enum",
       "default": "program",
-      "values": ["program", "name"]
+      "values": [
+        "program",
+        "name"
+      ]
     },
     "notifications": {
       "label": "알림 전달",
       "description": "tab은 탭에만 알리고, system은 운영체제 알림 센터를 사용한다. 호스트가 system을 지원하지 않으면 오류를 보인다.",
       "type": "enum",
       "default": "tab",
-      "values": ["tab", "system"]
+      "values": [
+        "tab",
+        "system"
+      ]
     },
     "scrollbar.track": {
       "label": "스크롤바 바탕",
@@ -115,6 +182,14 @@
       "default": "#8f98a080",
       "maxLength": 9
     },
+    "scrollReadQuiet": {
+      "label": "스크롤 읽기 조용한 간격(frame)",
+      "description": "terminal.screen.scroll.read 가 프로그램의 출력 없이 이만큼의 display frame 이 지나면 그 단계의 그리기가 끝났다고 본다. 동기 update 로 그리는 프로그램은 그 끝에서 곧바로 끝난다.",
+      "type": "integer",
+      "default": 6,
+      "minimum": 1,
+      "maximum": 120
+    },
     "scrollbar.width": {
       "label": "스크롤바 폭(pt)",
       "type": "integer",
@@ -127,7 +202,10 @@
       "description": "rounded는 둥근 끝, square는 각진 끝.",
       "type": "enum",
       "default": "rounded",
-      "values": ["rounded", "square"]
+      "values": [
+        "rounded",
+        "square"
+      ]
     },
     "padding.top": {
       "label": "위쪽 여백(pt)",
@@ -163,12 +241,21 @@
     }
   },
   "dependencies": {
-    "@soksak/sidecar-vt-alacritty": "^0.0.26"
+    "@soksak/sidecar-vt-alacritty": "^0.0.51"
   },
+  "sessions": true,
   "background": {
     "sidecar": "@soksak/sidecar-vt-alacritty",
     "operation": "open",
-    "settings": { "shell": "shell" }
+    "settings": {
+      "shell": "shell"
+    },
+    "directory": "directory",
+    "params": {
+      "program": "program",
+      "args": "args",
+      "directory": "directory"
+    }
   },
   "exposes": {
     "status": [
@@ -181,14 +268,48 @@
             "type": "array",
             "items": {
               "type": "object",
-              "properties": { "ch": { "type": "string" }, "width": { "type": "integer" }, "link": { "type": "string" }, "bold": { "type": "boolean" }, "dim": { "type": "boolean" }, "italic": { "type": "boolean" }, "underline": { "type": "boolean" }, "blink": { "type": "boolean" }, "inverse": { "type": "boolean" }, "hidden": { "type": "boolean" }, "strikethrough": { "type": "boolean" } }
+              "properties": {
+                "ch": {
+                  "type": "string"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "bold": {
+                  "type": "boolean"
+                },
+                "dim": {
+                  "type": "boolean"
+                },
+                "italic": {
+                  "type": "boolean"
+                },
+                "underline": {
+                  "type": "boolean"
+                },
+                "blink": {
+                  "type": "boolean"
+                },
+                "inverse": {
+                  "type": "boolean"
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "strikethrough": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
       },
       {
         "name": "terminal.session",
-        "description": "The session state: identifier, dimensions, cell size, the scrollback viewport offset and history, the number of selection releases the sidecar answered, the pointer shape the program set with OSC 22, the theme mode and the default background (`#rrggbb`) the sidecar applied, the reasons of the last eight output sequences the engine rejected, and the input held by the sidecar as `inputHeld`, which is `{queued, held}` while held and `null` otherwise, and whether the child of the session ended as `exited`.",
+        "description": "The session state: identifier, dimensions, cell size, the scrollback viewport offset, the history rows of the active screen and the rows dropped from the primary history as `scrollback {offset, history, dropped}`, whether the alternate screen is active with the rows kept above it and the kept rows dropped as `alternate {active, history, dropped}`, the foreground program of the terminal as `foreground {group, pid, command, arguments, cwd, started}` and its background jobs as `background`, each a job of the same form with `state` (`running` or `stopped`), which the sidecar reads after each output and at each exit and signal of a job (`command`, `arguments`, `cwd` and `started` null with `error` when the system refused a read of the process; `foreground` null when the foreground group has no process; both null while the list is not known, before the first read and after a failed read, which the session shows), which terminal.process.list reads at the time of a call, the number of selection releases the sidecar answered, the pointer shape the program set with OSC 22, the theme mode and the default background (`#rrggbb`) the sidecar applied, the reasons of the last eight output sequences the engine rejected, and the input held by the sidecar as `inputHeld`, which is `{queued, held}` while held and `null` otherwise, and whether the child of the session ended as `exited`.",
         "schema": {
           "type": "object",
           "properties": {
@@ -199,7 +320,58 @@
               "type": "string"
             },
             "background": {
-              "type": ["string", "null"]
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "type": "integer"
+                  },
+                  "pid": {
+                    "type": "integer"
+                  },
+                  "command": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "arguments": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "cwd": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "started": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "running",
+                      "stopped"
+                    ]
+                  }
+                }
+              }
             },
             "font": {
               "type": "string"
@@ -224,7 +396,9 @@
             },
             "inlineImages": {
               "type": "array",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             },
             "selectionReleases": {
               "type": "integer"
@@ -232,51 +406,185 @@
             "mouse": {
               "type": "object",
               "properties": {
-                "inputId": { "type": ["string", "null"] },
-                "phase": { "type": ["string", "null"], "enum": ["down", "move", "up", null] },
-                "x": { "type": ["integer", "null"] },
-                "y": { "type": ["integer", "null"] },
-                "pressed": { "type": "boolean" },
-                "shift": { "type": "boolean" },
-                "alt": { "type": "boolean" },
-                "ctrl": { "type": "boolean" },
-                "reported": { "type": "boolean" },
-                "written": { "type": "boolean" },
+                "inputId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "phase": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "down",
+                    "move",
+                    "up",
+                    null
+                  ]
+                },
+                "x": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "y": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "pressed": {
+                  "type": "boolean"
+                },
+                "shift": {
+                  "type": "boolean"
+                },
+                "alt": {
+                  "type": "boolean"
+                },
+                "ctrl": {
+                  "type": "boolean"
+                },
+                "reported": {
+                  "type": "boolean"
+                },
+                "written": {
+                  "type": "boolean"
+                },
                 "modes": {
                   "type": "object",
                   "properties": {
-                    "click": { "type": "boolean" },
-                    "drag": { "type": "boolean" },
-                    "motion": { "type": "boolean" }
+                    "click": {
+                      "type": "boolean"
+                    },
+                    "drag": {
+                      "type": "boolean"
+                    },
+                    "motion": {
+                      "type": "boolean"
+                    }
                   }
                 },
-                "bytes": { "type": ["string", "null"] },
-                "error": { "type": ["string", "null"] }
+                "bytes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               }
             },
             "scrollback": {
               "type": "object",
               "properties": {
-                "offset": { "type": "integer" },
-                "history": { "type": "integer" }
+                "offset": {
+                  "type": "integer"
+                },
+                "history": {
+                  "type": "integer"
+                },
+                "dropped": {
+                  "type": "integer"
+                }
+              }
+            },
+            "alternate": {
+              "type": "object",
+              "properties": {
+                "active": {
+                  "type": "boolean"
+                },
+                "history": {
+                  "type": "integer"
+                },
+                "dropped": {
+                  "type": "integer"
+                }
+              }
+            },
+            "foreground": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "group": {
+                  "type": "integer"
+                },
+                "pid": {
+                  "type": "integer"
+                },
+                "command": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "arguments": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "cwd": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "started": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "error": {
+                  "type": "string"
+                }
               }
             },
             "selecting": {
               "type": "boolean"
             },
             "link": {
-              "type": ["string", "null"]
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "pointer": {
               "type": "string"
             },
             "rejected": {
               "type": "array",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             },
             "inputHeld": {
-              "type": ["object", "null"],
-              "properties": { "queued": { "type": "integer" }, "held": { "type": "boolean" } }
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "queued": {
+                  "type": "integer"
+                },
+                "held": {
+                  "type": "boolean"
+                }
+              }
             },
             "exited": {
               "type": "boolean"
@@ -290,97 +598,720 @@
         "schema": {
           "type": "object",
           "properties": {
-            "row": { "type": "integer" },
-            "col": { "type": "integer" },
-            "shape": { "type": "string", "enum": ["block", "underline", "beam"] },
-            "visible": { "type": "boolean" },
-            "blinking": { "type": "boolean" },
-            "focused": { "type": "boolean" },
-            "blink": { "type": "string", "enum": ["Never", "Off", "On", "Always"] },
-            "interval": { "type": "number" },
-            "idleTimeout": { "type": "number" },
-            "unfocused": { "type": "string", "enum": ["hollow", "solid", "underline", "beam", "unchanged"] },
-            "hollow": { "type": "boolean" },
-            "blinkVisible": { "type": "boolean" },
+            "row": {
+              "type": "integer"
+            },
+            "col": {
+              "type": "integer"
+            },
+            "shape": {
+              "type": "string",
+              "enum": [
+                "block",
+                "underline",
+                "beam"
+              ]
+            },
+            "visible": {
+              "type": "boolean"
+            },
+            "blinking": {
+              "type": "boolean"
+            },
+            "focused": {
+              "type": "boolean"
+            },
+            "blink": {
+              "type": "string",
+              "enum": [
+                "Never",
+                "Off",
+                "On",
+                "Always"
+              ]
+            },
+            "interval": {
+              "type": "number"
+            },
+            "idleTimeout": {
+              "type": "number"
+            },
+            "unfocused": {
+              "type": "string",
+              "enum": [
+                "hollow",
+                "solid",
+                "underline",
+                "beam",
+                "unchanged"
+              ]
+            },
+            "hollow": {
+              "type": "boolean"
+            },
+            "blinkVisible": {
+              "type": "boolean"
+            },
             "drawn": {
               "type": "object",
               "properties": {
-                "shape": { "type": "string", "enum": ["block", "underline", "beam", "hollowBlock", "hidden"] },
-                "blinking": { "type": "boolean" }
+                "shape": {
+                  "type": "string",
+                  "enum": [
+                    "block",
+                    "underline",
+                    "beam",
+                    "hollowBlock",
+                    "hidden"
+                  ]
+                },
+                "blinking": {
+                  "type": "boolean"
+                }
               }
             },
             "caret": {
-              "type": ["object", "null"],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
-                "row": { "type": "integer" },
-                "col": { "type": "integer" }
+                "row": {
+                  "type": "integer"
+                },
+                "col": {
+                  "type": "integer"
+                }
               }
             },
             "frame": {
-              "type": ["object", "null"],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
-                "generation": { "type": "integer" },
-                "raster": { "type": "integer" },
-                "sequence": { "type": "integer" }
+                "generation": {
+                  "type": "integer"
+                },
+                "raster": {
+                  "type": "integer"
+                },
+                "sequence": {
+                  "type": "integer"
+                }
               }
             },
             "render": {
-              "type": ["object", "null"],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
-                "frame": { "type": "object", "properties": {
-                  "generation": { "type": "integer" }, "raster": { "type": "integer" }, "sequence": { "type": "integer" }
-                } },
-                "pixel": { "type": "object", "properties": {
-                  "width": { "type": "integer" }, "height": { "type": "integer" }, "bytesPerRow": { "type": "integer" },
-                  "format": { "type": "string", "enum": ["bgra8"] }, "alpha": { "type": "string", "enum": ["premultiplied"] },
-                  "colorSpace": { "type": "string", "enum": ["sRGB"] }, "origin": { "type": "string", "enum": ["top-left"] }
-                } },
-                "grid": { "type": "object", "properties": {
-                  "rows": { "type": "integer" }, "cols": { "type": "integer" },
-                  "origin": { "type": "object", "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } } },
-                  "cellWidth": { "type": "integer" }, "cellHeight": { "type": "integer" }
-                } },
-                "font": { "type": "object", "properties": {
-                  "family": { "type": "string" }, "size": { "type": "number" }, "ascent": { "type": "number" },
-                  "descent": { "type": "number" }, "leading": { "type": "number" }, "baselineFromCellTop": { "type": "number" }
-                } },
-                "underline": { "type": "object", "properties": {
-                  "positionFromBaseline": { "type": "number" },
-                  "positionCoordinate": { "type": "string", "enum": ["CoreText y-up"] },
-                  "thickness": { "type": "number" }, "minimumThickness": { "type": "integer", "enum": [1] },
-                  "colorSource": { "type": "string", "enum": ["glyph.foreground"] }
-                } },
-                "cursor": { "type": "object", "properties": {
-                  "rect": { "type": ["object", "null"], "properties": {
-                    "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" }
-                  } },
-                  "shape": { "type": "string", "enum": ["block", "underline", "beam", "hollowBlock", "hidden"] },
-                  "visible": { "type": "boolean" }, "blinkVisible": { "type": "boolean" }, "focused": { "type": "boolean" },
-                  "blend": { "type": "string", "enum": ["normal", "difference"] }, "color": { "type": ["string", "null"] }, "border": { "type": "number" }
-                } },
-                "glyphs": { "type": "array", "items": { "type": "object", "properties": {
-                  "row": { "type": "integer" }, "col": { "type": "integer" }, "width": { "type": "integer" },
-                  "fontRuns": { "type": "integer" }, "grapheme": { "type": "string" },
-                  "foreground": { "type": "string" }, "background": { "type": "string" },
-                  "bounds": { "type": ["object", "null"], "properties": {
-                    "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" }
-                  } },
-                  "underline": { "type": "object", "properties": { "rect": { "type": ["object", "null"], "properties": {
-                    "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" }
-                  } } } }
-                } } }
+                "frame": {
+                  "type": "object",
+                  "properties": {
+                    "generation": {
+                      "type": "integer"
+                    },
+                    "raster": {
+                      "type": "integer"
+                    },
+                    "sequence": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "pixel": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "integer"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "bytesPerRow": {
+                      "type": "integer"
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "bgra8"
+                      ]
+                    },
+                    "alpha": {
+                      "type": "string",
+                      "enum": [
+                        "premultiplied"
+                      ]
+                    },
+                    "colorSpace": {
+                      "type": "string",
+                      "enum": [
+                        "sRGB"
+                      ]
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "top-left"
+                      ]
+                    }
+                  }
+                },
+                "grid": {
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "integer"
+                    },
+                    "cols": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer"
+                        },
+                        "y": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "cellWidth": {
+                      "type": "integer"
+                    },
+                    "cellHeight": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "font": {
+                  "type": "object",
+                  "properties": {
+                    "family": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "number"
+                    },
+                    "ascent": {
+                      "type": "number"
+                    },
+                    "descent": {
+                      "type": "number"
+                    },
+                    "leading": {
+                      "type": "number"
+                    },
+                    "baselineFromCellTop": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "underline": {
+                  "type": "object",
+                  "properties": {
+                    "positionFromBaseline": {
+                      "type": "number"
+                    },
+                    "positionCoordinate": {
+                      "type": "string",
+                      "enum": [
+                        "CoreText y-up"
+                      ]
+                    },
+                    "thickness": {
+                      "type": "number"
+                    },
+                    "minimumThickness": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "colorSource": {
+                      "type": "string",
+                      "enum": [
+                        "glyph.foreground"
+                      ]
+                    }
+                  }
+                },
+                "cursor": {
+                  "type": "object",
+                  "properties": {
+                    "rect": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        },
+                        "width": {
+                          "type": "number"
+                        },
+                        "height": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "shape": {
+                      "type": "string",
+                      "enum": [
+                        "block",
+                        "underline",
+                        "beam",
+                        "hollowBlock",
+                        "hidden"
+                      ]
+                    },
+                    "visible": {
+                      "type": "boolean"
+                    },
+                    "blinkVisible": {
+                      "type": "boolean"
+                    },
+                    "focused": {
+                      "type": "boolean"
+                    },
+                    "blend": {
+                      "type": "string",
+                      "enum": [
+                        "normal",
+                        "difference"
+                      ]
+                    },
+                    "color": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "border": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "glyphs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "row": {
+                        "type": "integer"
+                      },
+                      "col": {
+                        "type": "integer"
+                      },
+                      "width": {
+                        "type": "integer"
+                      },
+                      "fontRuns": {
+                        "type": "integer"
+                      },
+                      "grapheme": {
+                        "type": "string"
+                      },
+                      "foreground": {
+                        "type": "string"
+                      },
+                      "background": {
+                        "type": "string"
+                      },
+                      "bounds": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "underline": {
+                        "type": "object",
+                        "properties": {
+                          "rect": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
               }
             },
             "preedit": {
-              "type": ["object", "null"],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
-                "text": { "type": "string" },
-                "selectedRange": { "type": ["object", "null"] },
-                "replacementRange": { "type": ["object", "null"] },
-                "markedRange": { "type": ["object", "null"],
-                  "properties": { "location": { "type": "integer" }, "length": { "type": "integer" } } },
-                "attributed": { "type": "boolean" }
+                "text": {
+                  "type": "string"
+                },
+                "selectedRange": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "replacementRange": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "markedRange": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "location": {
+                      "type": "integer"
+                    },
+                    "length": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "attributed": {
+                  "type": "boolean"
+                }
               }
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.activity",
+        "description": "The core activity level of the terminal, derived from terminal.program and terminal.state (core docs/spec/terminal-state.md#activity): the highest level of the program status records (`attention` for blocked, `failed` for error, `running` for working, `idle` for idle and done); else `attention` for a notice; else `idle` for idle, `running` for running, `failed` for an exited command with a nonzero exit code and for the idle state after it until the next command runs, and null for no activity, before the first mark and for an exited command with exit 0 or no exit code. It notifies only when the level changes.",
+        "schema": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "attention",
+            "failed",
+            "running",
+            "idle",
+            null
+          ]
+        },
+        "activity": true
+      },
+      {
+        "name": "terminal.program",
+        "description": "The program status of the session (core docs/spec/terminal-state.md#plugin-program-status): `records` are the OSC 7501 records of the program in the terminal, the root record first and then by id, each {id, state, kind, progress, app, title, msg} with state idle, working, blocked, done or error; `notice` is whether the program called the person by a notification or a bell while the terminal had no keyboard focus, which ends when the person focuses or types into the terminal and at the end of the command; `sequence` is the number of the last change from 1 (0 before the first). A blocked record states that the program waits for an approval or an answer; a running command without records is a program whose wait is unknown. The page reads it after the session opens or attaches and follows each change event of the sidecar.",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "records": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "idle",
+                      "working",
+                      "blocked",
+                      "done",
+                      "error"
+                    ]
+                  },
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "permission",
+                      "question",
+                      "auth",
+                      null
+                    ]
+                  },
+                  "progress": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "app": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "msg": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "notice": {
+              "type": "boolean"
+            },
+            "sequence": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.program-state",
+        "description": "The program state of the tab (core docs/spec/program-state.md#value): {state, pid, app} with state idle, working or blocked, from the records of terminal.program (OSC 7501 and the shell marks), pid the foreground program of the process list (terminal.session foreground pid), and app the name of the program from the first record that names one, or null when the records give no state. The session end gives null.",
+        "schema": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "idle",
+                "working",
+                "blocked"
+              ]
+            },
+            "pid": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "app": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.messages",
+        "description": "The messages folder that the terminal registered with its sidecar (core docs/spec/messaging.md#folder-of-a-terminal): folder is <root>/.soksak/messages/<surface> of the project of the window, which the sidecar creates, and registration is the identifier of the registration, the epoch of the cursor of terminal.messages.read and terminal.messages.wait. It is null before the reply, in a window without a project, while the sidecar connection is down and after the registration closes. A refused or closed registration is shown as the error terminal.messages: <error>: <reason>. held is null while nothing holds the injection of the messages and {reason, kind, pending} while a hold applies (core docs/spec/messaging.md#hold-for-the-person), and last is null before the first decision and then {seq, path, from, state, reason} of the last message that the page injected, refused or skipped (core docs/spec/messaging.md#delivery).",
+        "schema": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "folder": {
+              "type": "string"
+            },
+            "registration": {
+              "type": "string"
+            },
+            "held": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "blocked",
+                    "notice",
+                    "composition",
+                    "typing",
+                    "input-held"
+                  ]
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "permission",
+                    "question",
+                    "auth",
+                    null
+                  ]
+                },
+                "pending": {
+                  "type": "integer"
+                }
+              }
+            },
+            "decided": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "held",
+                      "delivered",
+                      "reported",
+                      "refused",
+                      "skipped"
+                    ]
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "dropped": {
+              "type": "integer"
+            },
+            "last": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "message",
+                    "receipt",
+                    "report-request",
+                    "first",
+                    "role-change",
+                    "role-reread"
+                  ]
+                },
+                "seq": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "from": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "delivered",
+                    "reported",
+                    "refused",
+                    "skipped"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.state",
+        "description": "The terminal state of the session from the OSC 133 marks of its shell: `state` is `idle`, `running`, `exited` or null before the first mark, `source` is `osc133` or null, `sequence` is the number of the last change from 1 (0 before the first), and `exit` is the exit code of `exited`, from 0 to 255, or null. The page reads it after the session opens or attaches and follows each change event of the sidecar.",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "idle",
+                "running",
+                "exited",
+                null
+              ]
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "osc133",
+                null
+              ]
+            },
+            "sequence": {
+              "type": "integer"
+            },
+            "exit": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           }
         }
@@ -391,12 +1322,38 @@
         "schema": {
           "type": "object",
           "properties": {
-            "text": { "type": "string" },
-            "markedRange": { "type": ["object", "null"],
-              "properties": { "location": { "type": "integer" }, "length": { "type": "integer" } } },
-            "selectedRange": { "type": ["object", "null"] },
-            "replacementRange": { "type": ["object", "null"] },
-            "attributed": { "type": "boolean" }
+            "text": {
+              "type": "string"
+            },
+            "markedRange": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "location": {
+                  "type": "integer"
+                },
+                "length": {
+                  "type": "integer"
+                }
+              }
+            },
+            "selectedRange": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "replacementRange": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "attributed": {
+              "type": "boolean"
+            }
           }
         }
       }
@@ -404,11 +1361,26 @@
     "commands": [
       {
         "name": "terminal.input",
-        "description": "Sends text input to the terminal session as UTF-8 bytes.",
+        "description": "Sends the bytes to the terminal session as one input as UTF-8 text and does not add Enter; a program that submits a line must use terminal.submit.",
         "params": {
           "type": "object",
           "properties": {
             "bytes": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "terminal.submit",
+        "description": "terminal.submit sends its text as one paste, which the sidecar brackets when the program enabled bracketed paste mode, and Enter as a separate input after the reply of the paste, refuses text that contains CR or LF, and returns only that the sidecar answered both inputs; confirm acceptance from the status of the input line and of the agent busy state, never by waiting with a timer.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "text": {
               "type": "string"
             }
           }
@@ -430,7 +1402,7 @@
       },
       {
         "name": "terminal.screen.read",
-        "description": "Requests the current terminal screen and returns its cell rows and the frame that shows them.",
+        "description": "Requests the screen that the terminal shows now and returns its cell rows and the frame that shows them; each cell has ch and width, and a cell of width 0 continues a wide character. The rows follow the viewport: after terminal.scrollback.set they are the rows at that offset, and while a full-screen program shows the alternate screen they are the rows that the program drew. Read mode Visible: use it for the rows on the screen now; it cannot see the rows above the viewport, which terminal.screen.rows reads without input to the program; check terminal.session first: alternate.active tells whether a full-screen program holds the screen and foreground names the program.",
         "params": {
           "type": "object",
           "properties": {}
@@ -444,13 +1416,399 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "properties": { "ch": { "type": "string" }, "width": { "type": "integer" }, "link": { "type": "string" }, "bold": { "type": "boolean" }, "dim": { "type": "boolean" }, "italic": { "type": "boolean" }, "underline": { "type": "boolean" }, "blink": { "type": "boolean" }, "inverse": { "type": "boolean" }, "hidden": { "type": "boolean" }, "strikethrough": { "type": "boolean" } }
+                  "properties": {
+                    "ch": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "integer"
+                    },
+                    "link": {
+                      "type": "string"
+                    },
+                    "bold": {
+                      "type": "boolean"
+                    },
+                    "dim": {
+                      "type": "boolean"
+                    },
+                    "italic": {
+                      "type": "boolean"
+                    },
+                    "underline": {
+                      "type": "boolean"
+                    },
+                    "blink": {
+                      "type": "boolean"
+                    },
+                    "inverse": {
+                      "type": "boolean"
+                    },
+                    "hidden": {
+                      "type": "boolean"
+                    },
+                    "strikethrough": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             },
             "frame": {
-              "type": ["object", "null"],
-              "properties": { "generation": { "type": "integer" }, "raster": { "type": "integer" }, "sequence": { "type": "integer" } }
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "generation": {
+                  "type": "integer"
+                },
+                "raster": {
+                  "type": "integer"
+                },
+                "sequence": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.screen.rows",
+        "description": "Returns count rows (1 to 200) from row from of the rows that the terminal keeps for screen, with their cell rows and the plain text of each row, without moving the viewport. Read mode Kept rows: screen is primary or alternate, screen is required, and no input reaches the program. screen primary reads the primary screen and its history: the history of a shell and of a program that draws inline, where row 0 is the first row that entered the history, the oldest kept row is scrollback.dropped of terminal.session, and the viewport at offset 0 starts scrollback.history rows after it. screen alternate reads the rows that a full-screen program scrolled off the alternate screen followed by the rows of that screen, where row 0 is the first row kept since the program entered the alternate screen and the oldest kept row is alternate.dropped; use it while alternate.active is true and after the program left, until it enters the alternate screen again. A range outside the kept rows is refused with the kept range. It cannot see the rows that the program never drew, which terminal.screen.scroll.read reads.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "screen": {
+              "type": "string",
+              "enum": [
+                "primary",
+                "alternate"
+              ]
+            },
+            "from": {
+              "type": "integer"
+            },
+            "count": {
+              "type": "integer"
+            }
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "screen": {
+              "type": "string",
+              "enum": [
+                "primary",
+                "alternate"
+              ]
+            },
+            "from": {
+              "type": "integer"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "text": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.messages.read",
+        "description": "Returns the messages of the registered folder of the terminal whose seq is above after (core docs/spec/messaging.md#mcp-tools). after is an integer of at least 0 and defaults to 0; registration is the registration of terminal.messages and is required when after is above 0; the command takes no other member. The reply is {registration, messages: [{seq, path, text, from}], last}: pass last as the next after with that registration. A registration that is not current fails with epoch-changed, and the read starts again from after 0 with the current registration; a terminal without a registered folder fails with unknown-terminal.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "after": {
+              "type": "integer"
+            },
+            "registration": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "registration": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "last": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.messages.wait",
+        "description": "Waits until the registered folder of the terminal holds a message whose seq is above after and returns the messages as terminal.messages.read does (core docs/spec/messaging.md#mcp-tools); it has no time limit and ends on arrival, with registration-closed when the registration closes, or when the sidecar connection ends. after is an integer of at least 0 and defaults to 0; registration is the registration of terminal.messages and is required when after is above 0; the command takes no other member. The reply is {registration, messages: [{seq, path, text, from}], last}: pass last as the next after with that registration. A registration that is not current fails with epoch-changed, and the read starts again from after 0 with the current registration; a terminal without a registered folder fails with unknown-terminal.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "after": {
+              "type": "integer"
+            },
+            "registration": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "registration": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "last": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.screen.scroll.read",
+        "description": "Scrolls the program by by lines (positive toward older content), reads the screen after the program has drawn it, scrolls back by -by and reads the screen again. Read mode Program scroll: use it only for text that the program never drew, which terminal.screen.read and terminal.screen.rows cannot see; input reaches the program, by the wheel route of the terminal without Shift: a mouse report when the program enabled mouse tracking, the cursor keys of the alternate scroll on the alternate screen, and the viewport of the primary screen otherwise. by is required, an integer from -1000 to 1000 other than 0, relative to the position of the program when the read starts. The result holds route (program, alternate_scroll or viewport), changed (false when the screen after the scroll equals the first read, the end of the content), text (the plain text of each row after the scroll), restored (whether the last read equals the first read), settledBy {scroll, restore} (sync, quiet or viewport, the event that ended the wait of each step), quiet (the setting scrollReadQuiet in display frames) and refreshRate (null when the read received no display frame); when restored is false it also holds first {before, after}, the first row of the first and of the last read, and the session shows the error, because the program is not where it was. Input of the person during the read ends it with the error scrollReadInterrupted, and the input runs.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "integer"
+            }
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "route": {
+              "type": "string",
+              "enum": [
+                "program",
+                "alternate_scroll",
+                "viewport"
+              ]
+            },
+            "changed": {
+              "type": "boolean"
+            },
+            "text": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "restored": {
+              "type": "boolean"
+            },
+            "settledBy": {
+              "type": "object",
+              "properties": {
+                "scroll": {
+                  "type": "string",
+                  "enum": [
+                    "sync",
+                    "quiet",
+                    "viewport"
+                  ]
+                },
+                "restore": {
+                  "type": "string",
+                  "enum": [
+                    "sync",
+                    "quiet",
+                    "viewport"
+                  ]
+                }
+              }
+            },
+            "quiet": {
+              "type": "integer"
+            },
+            "refreshRate": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "first": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "after": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "terminal.process.list",
+        "description": "Reads the process list of the terminal at the time of the call: the foreground program, the process of the foreground process group that holds the terminal (the shell while it waits at its prompt), and the background jobs, one for each other process group of the terminal except the group of the shell, in ascending order of the group. Each has group (the process group, which identifies a job while its processes end), pid, command (the path of its executable), arguments (the arguments after the program name, which identify an agent with its session file), cwd and started (milliseconds since the Unix epoch); a job also has state, running or stopped. When the system refused a read of a process, command, arguments, cwd and started are null and error names the read. foreground is null when the foreground group has no process. terminal.session holds the same list as the sidecar last sent it.",
+        "params": {
+          "type": "object",
+          "properties": {}
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "foreground": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "group": {
+                  "type": "integer"
+                },
+                "pid": {
+                  "type": "integer"
+                },
+                "command": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "arguments": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "cwd": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "started": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "error": {
+                  "type": "string"
+                }
+              }
+            },
+            "background": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "type": "integer"
+                  },
+                  "pid": {
+                    "type": "integer"
+                  },
+                  "command": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "arguments": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "cwd": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "started": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "running",
+                      "stopped"
+                    ]
+                  }
+                }
+              }
             }
           }
         }
@@ -472,7 +1830,9 @@
         "params": {
           "type": "object",
           "properties": {
-            "name": { "type": "string" }
+            "name": {
+              "type": "string"
+            }
           }
         },
         "result": {
@@ -485,11 +1845,39 @@
         "params": {
           "type": "object",
           "properties": {
-            "shape": { "type": "string", "enum": ["block", "underline", "beam"] },
-            "blink": { "type": "string", "enum": ["Never", "Off", "On", "Always"] },
-            "interval": { "type": "integer" },
-            "idleTimeout": { "type": "integer" },
-            "unfocused": { "type": "string", "enum": ["hollow", "solid", "underline", "beam", "unchanged"] }
+            "shape": {
+              "type": "string",
+              "enum": [
+                "block",
+                "underline",
+                "beam"
+              ]
+            },
+            "blink": {
+              "type": "string",
+              "enum": [
+                "Never",
+                "Off",
+                "On",
+                "Always"
+              ]
+            },
+            "interval": {
+              "type": "integer"
+            },
+            "idleTimeout": {
+              "type": "integer"
+            },
+            "unfocused": {
+              "type": "string",
+              "enum": [
+                "hollow",
+                "solid",
+                "underline",
+                "beam",
+                "unchanged"
+              ]
+            }
           }
         },
         "result": {
@@ -498,11 +1886,13 @@
       },
       {
         "name": "terminal.scrollback.set",
-        "description": "Moves the terminal viewport to the given number of lines above the newest output, limited to the retained history, without writing to the program.",
+        "description": "Moves the terminal viewport to offset lines above the newest output (0 is the newest), limited to the retained history, without writing to the program; terminal.screen.read then returns the rows at that offset. The alternate screen of a full-screen program keeps no history, so the command does not scroll such a program.",
         "params": {
           "type": "object",
           "properties": {
-            "offset": { "type": "integer" }
+            "offset": {
+              "type": "integer"
+            }
           }
         },
         "result": {
@@ -515,7 +1905,9 @@
         "params": {
           "type": "object",
           "properties": {
-            "uri": { "type": "string" }
+            "uri": {
+              "type": "string"
+            }
           }
         },
         "result": {
@@ -552,7 +1944,9 @@
           "properties": {
             "urls": {
               "type": "array",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             }
           }
         },

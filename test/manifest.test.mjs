@@ -102,11 +102,38 @@ test("the diagnostic entries inject preedit and record the IME trace", () => {
   assert.deepEqual(names("commands"), ["terminal.compose.update", "terminal.ime.trace", "terminal.pointer.trace", "terminal.pty.pending", "terminal.screen.alter", "terminal.view.frames", "terminal.view.history"]);
 });
 
-test("the terminal exposes its session, input, preedit, paste, file drop, screen.read, close commands, and view", () => {
+test("the terminal exposes its session, state, input, preedit, paste, file drop, process list, screen.read, close commands, and view", () => {
   const names = (kind) => manifest.exposes[kind].map((entry) => entry.name).sort();
-  assert.deepEqual(names("status"), ["terminal.compose", "terminal.cursor", "terminal.screen", "terminal.session"]);
-  assert.deepEqual(names("commands"), ["terminal.close", "terminal.copy", "terminal.cursor.set", "terminal.drop", "terminal.focus", "terminal.image.inline.delete", "terminal.input", "terminal.link.open", "terminal.paste", "terminal.screen.read", "terminal.scrollback.set"]);
+  assert.deepEqual(names("status"), ["terminal.activity", "terminal.compose", "terminal.cursor", "terminal.messages", "terminal.program", "terminal.program-state", "terminal.screen", "terminal.session", "terminal.state"]);
+  assert.deepEqual(names("commands"), ["terminal.close", "terminal.copy", "terminal.cursor.set", "terminal.drop", "terminal.focus", "terminal.image.inline.delete", "terminal.input", "terminal.link.open", "terminal.messages.read", "terminal.messages.wait", "terminal.paste", "terminal.process.list", "terminal.screen.read", "terminal.screen.rows", "terminal.screen.scroll.read", "terminal.scrollback.set", "terminal.submit"]);
   assert.deepEqual(names("element"), ["terminal.scrollbar", "terminal.scrollbar.thumb", "terminal.view"]);
+});
+
+// The messages of core docs/spec/messaging.md#path-of-the-reads: the reads take the cursor {after, registration}, and the status
+// names the registered folder. The schema form of a manifest has type, properties, items and enum only, so the descriptions state
+// the bound of after and that no other member is accepted.
+test("the messages commands declare the cursor parameters and terminal.messages the registered folder and the delivery", () => {
+  for (const name of ["terminal.messages.read", "terminal.messages.wait"]) {
+    const command = manifest.exposes.commands.find((entry) => entry.name === name);
+    assert.ok(command, `${name} is declared`);
+    assert.deepEqual(command.params, { type: "object", properties: { after: { type: "integer" }, registration: { type: "string" } } });
+    assert.match(command.description, /after is an integer of at least 0/, name);
+    assert.match(command.description, /no other member/, name);
+  }
+  const status = manifest.exposes.status.find((entry) => entry.name === "terminal.messages");
+  assert.ok(status, "terminal.messages is declared");
+  assert.deepEqual(Object.keys(status.schema.properties), ["folder", "registration", "held", "decided", "dropped", "last"],
+    "terminal.messages holds the delivery beside the registration (core docs/spec/messaging.md#delivery)");
+  assert.deepEqual(status.schema.properties.held.properties.reason.enum, ["blocked", "notice", "composition", "typing", "input-held"]);
+  assert.deepEqual(status.schema.properties.last.properties.state.enum, ["delivered", "reported", "refused", "skipped"]);
+  assert.deepEqual(status.schema.properties.decided.items.properties.state.enum, ["held", "delivered", "reported", "refused", "skipped"]);
+});
+
+// Core reads the activity of a tab from the status entries that declare activity: true (core docs/spec/activity.md#declaration);
+// terminal.activity is the only status of the terminal whose value is an activity (P167-1).
+test("the status terminal.activity declares activity for core and no other status does", { timeout: 1000 }, () => {
+  const marked = manifest.exposes.status.filter((entry) => entry.activity !== undefined).map((entry) => [entry.name, entry.activity]);
+  assert.deepEqual(marked, [["terminal.activity", true]]);
 });
 
 test("the context menu of the surface copies and pastes", () => {
@@ -123,4 +150,50 @@ test("the image region declares the copy presentation mode", { timeout: 1000 }, 
   const [region] = manifest.surface.composition.regions;
   assert.equal(region.kind, "image");
   assert.equal(region.present, "copy");
+});
+
+// A range ^0.0.z admits the sidecar 0.0.z and every later 0.0 release (core docs/spec/installation.md#versions-and-ranges).
+// The view requires background of each view event, which the VT sidecar carries since 0.0.31 (sidecars/vt S185, P151); the
+// owned sessions carry S249 to S253 since 0.0.41, which the members of an agent room need (P217); 0.0.48 has a
+// line guard reads a control character of inserted text as its key, so a Ctrl-C of terminal.input discards an untracked line (S269, P233);
+// 0.0.49 accepts an open without image after a reconnect (S271, P234); the plugin requires 0.0.51, which answers a drawing state of a
+// lower generation (S273) and ends a client that closed its connection without an error (S275, P235). An installation keeps the sidecar
+// version in use while it satisfies every range, so only a raised lower bound installs a newer sidecar (core docs/spec/installation.md#version-selection).
+test("the plugin requires the VT sidecar release that answers a stale drawing state (P151, P217, P233, P234, P235)", { timeout: 1000 }, () => {
+  assert.deepEqual(manifest.dependencies, { "@soksak/sidecar-vt-alacritty": "^0.0.51" });
+});
+
+test("the tabs name the status terminal.program-state as their program state (P211)", { timeout: 1000 }, () => {
+  assert.equal(manifest.surface.program, "terminal.program-state");
+});
+
+test("the plugin declares owned sessions, which its tabs attach to (P210-2)", { timeout: 1000 }, () => {
+  assert.equal(manifest.sessions, true);
+});
+
+test("the surface declares the tab parameters session, which attaches a tab to an owned session (P215), title, which names the tab (P218), directory, which starts the session there (P223), and program, args and role, which start an agent with a role (P224)", () => {
+  assert.deepEqual(manifest.surface.params, {
+    type: "object",
+    properties: {
+      session: { type: "string" },
+      title: { type: "string" },
+      directory: { type: "string" },
+      program: { type: "string" },
+      args: { type: "array", items: { type: "string" } },
+      role: { type: ["string", "null"] },
+    },
+  });
+});
+
+// A background session starts as the surface of the tab would start it, because the surface that becomes visible attaches to it: in
+// the start directory of the tab and with the program, the arguments and the directory of its parameters (core
+// docs/spec/plugins.md#background-sessions, P232).
+test("the background session takes the start directory and the program parameters of the tab (P232)", { timeout: 1000 }, () => {
+  assert.deepEqual(manifest.background, {
+    sidecar: "@soksak/sidecar-vt-alacritty",
+    operation: "open",
+    settings: { shell: "shell" },
+    directory: "directory",
+    params: { program: "program", args: "args", directory: "directory" },
+  });
 });

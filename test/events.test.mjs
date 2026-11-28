@@ -66,3 +66,42 @@ test("content-frame catalog accepts resize timing and host surface fields and re
   assert.equal(validate({ ...published, resizeCount: 1.5 }), false);
   assert.equal(validate({ ...published, unlisted: true }), false);
 });
+
+test("the catalog declares the screen.rows reply that matches no waiting range read, with its range", () => {
+  const event = catalog.events["plugin.terminal.screen.rows.unmatched"];
+  assert.ok(event, "plugin.terminal.screen.rows.unmatched is declared");
+  assert.equal(event.level, "debug");
+  const validate = new Ajv2020({ allErrors: true }).compile(event.fields);
+  assert.equal(validate({ from: 5, count: 2 }), true, JSON.stringify(validate.errors));
+  assert.equal(validate({ from: 5 }), false, "a record without count is refused");
+});
+
+test("the catalog declares the messages reply that matches no waiting messages request, with whether it is a refusal", () => {
+  const event = catalog.events["plugin.terminal.messages.unmatched"];
+  assert.ok(event, "plugin.terminal.messages.unmatched is declared");
+  assert.equal(event.level, "debug");
+  const validate = new Ajv2020({ allErrors: true }).compile(event.fields);
+  assert.equal(validate({ refused: true }), true, JSON.stringify(validate.errors));
+  assert.equal(validate({}), false, "a record without refused is refused");
+});
+
+test("the catalog declares the program clipboard request that the clipboard.program setting refuses, with its operation and policy (P159)", () => {
+  const event = catalog.events["plugin.terminal.clipboard.refused"];
+  assert.ok(event, "plugin.terminal.clipboard.refused is declared");
+  assert.equal(event.level, "info");
+  const validate = new Ajv2020({ allErrors: true }).compile(event.fields);
+  assert.equal(validate({ operation: "store", policy: "deny" }), true, JSON.stringify(validate.errors));
+  assert.equal(validate({ operation: "query", policy: "write" }), true, JSON.stringify(validate.errors));
+  assert.equal(validate({ operation: "paste", policy: "deny" }), false, "an operation other than store or query is refused");
+  assert.equal(validate({ operation: "store" }), false, "a record without policy is refused");
+});
+
+test("every messages record that the page writes is declared, and the delivery record has the kinds of the spec", () => {
+  const source = readFileSync(new URL("../ui/terminal.js", import.meta.url), "utf8");
+  const written = new Set([...source.matchAll(/runtime\.log\.(?:debug|info|warn|error|trace)\(\s*"(messages\.[a-z_.]+)"/g)].map((match) => match[1]));
+  assert.ok(written.size > 0, "the page writes messages records");
+  for (const name of written) assert.ok(catalog.events[`plugin.terminal.${name}`], `plugin.terminal.${name} is declared`);
+  assert.deepEqual(catalog.events["plugin.terminal.messages.delivered"].fields.properties.kind.enum,
+    ["message", "receipt", "report-request", "first", "role-change", "role-reread"], "the kinds of the delivery record (core docs/spec/messaging.md#delivery)");
+  assert.equal(catalog.events["plugin.terminal.messages.role.delivered"], undefined, "the role records are the delivery record");
+});

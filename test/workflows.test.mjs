@@ -33,11 +33,9 @@ test("release.yml runs make pack", () => {
 });
 
 // The release starts on a push to main, runs ci.yml and the release gate, and writes the release with pnpm pack; it downloads
-// no core release, no workflow checks out another repository, and the dependency on core is the packed release file of a core
-// release that package.json pins (core docs/spec/plugins.md). The package name is built from parts, as the SDK boundary of test/
-// requires.
+// no core release, and no workflow checks out another repository; the plugin declares no dependency on the plugin API of core
+// (core docs/spec/plugins.md).
 const RELEASE_TEXT = readFileSync(path.join(ROOT, ".github", "workflows", "release.yml"), "utf8");
-const PLUGIN_API = "@soksak/" + "plugin-api";
 const PACKAGE = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
 test("the release starts on a push to main and runs ci.yml and the release gate", { timeout: 1000 }, () => {
@@ -82,10 +80,18 @@ test("no workflow checks out another repository", { timeout: 1000 }, () => {
   }
 });
 
-test("the checks come from the kit releases, and no check reads the plugin API of core", { timeout: 1000 }, () => {
-  assert.equal(PACKAGE.devDependencies[PLUGIN_API], undefined, "package.json must not pin the plugin API of core");
+test("no workflow names the plugin API of core (P144)", { timeout: 1000 }, () => {
+  const folder = path.join(ROOT, ".github", "workflows");
+  for (const file of readdirSync(folder).filter((name) => name.endsWith(".yml"))) {
+    assert.doesNotMatch(readFileSync(path.join(folder, file), "utf8"), /plugin-api/, `${file} names the plugin API`);
+  }
+});
+
+// The checks are the commands of the kit releases and check-manifest, which reads the manifest with the readers of the plugin API
+// release that package.json pins (P157); no check reads a core checkout or another tool of core.
+test("the checks come from the kit releases and the manifest check of the pinned plugin API release", { timeout: 1000 }, () => {
   for (const file of ["Makefile", ".githooks/commit-msg", ".githooks/pre-commit"]) {
-    assert.doesNotMatch(readFileSync(path.join(ROOT, file), "utf8"), /CORE_PLUGIN_API_DIR|soksak-exposure|soksak-engines|soksak-view-check|view-check|node_modules\/@soksak|check-manifest|check-test-cases/,
-      `${file} must run only the commands of the kit releases`);
+    assert.doesNotMatch(readFileSync(path.join(ROOT, file), "utf8"), /CORE_PLUGIN_API_DIR|soksak-exposure|soksak-engines|soksak-view-check|view-check|node_modules\/@soksak|check-test-cases/,
+      `${file} must run only the commands of the kit releases and the manifest check`);
   }
 });
