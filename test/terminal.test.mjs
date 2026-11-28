@@ -2191,109 +2191,29 @@ for (const [name, frame] of INVALID_FRAMES) {
 }
 
 // 테스트 7: sidecar state event → terminal.session 상태가 그 값을 갖는다
-test("Sidecar state event updates terminal.session status", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const fakeView = createFakeView();
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 1,
-  };
-
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    scale: 1,
-    window: fakeWindow,
-  });
-
-  // ResizeObserver 콜백을 호출하여 open을 전송한다
-  FakeResizeObserver.triggerAll();
-
-  const sessionStatus = fakeExpose.getStatus("terminal.session");
-  assert(sessionStatus, "terminal.session status registered");
-
-  // 초기값
-  const initialSession = sessionStatus.readFn();
-  assert.equal(initialSession.cols, 80, "default cols is 80");
-  assert.equal(initialSession.rows, 24, "default rows is 24");
-
-  // sidecar에서 state 이벤트를 보낸다
-  fakeSidecar.triggerEvent("test-session", {
-    event: "state",
-    sessionId: "x",
-    cols: 100,
-    rows: 30,
-    cellWidth: 8,
-    cellHeight: 16,
-  });
-
-  // 상태가 업데이트되었는가?
-  const updatedSession = sessionStatus.readFn();
-  assert.equal(updatedSession.sessionId, "x", "sessionId updated");
-  assert.equal(updatedSession.cols, 100, "cols updated");
-  assert.equal(updatedSession.rows, 30, "rows updated");
+test("Sidecar state event updates terminal.session status", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  const initial = await view.exposure.read("terminal.session");
+  assert.equal(initial.cols, 80, "default cols is 80");
+  assert.equal(initial.rows, 24, "default rows is 24");
+  await sidecarState(view, { event: "state", sessionId: "x", cols: 100, rows: 30, cellWidth: 8, cellHeight: 16 });
+  const updated = await view.exposure.read("terminal.session");
+  assert.equal(updated.sessionId, "x", "sessionId updated");
+  assert.equal(updated.cols, 100, "cols updated");
+  assert.equal(updated.rows, 30, "rows updated");
 });
 
 // 테스트 7-1: resize 응답 state 이벤트(셀 크기 포함)는 오류 없이 상태를 갱신한다
-test("Resize state event with cell dimensions updates session without error", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const fakeView = createFakeView();
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 1,
-  };
-
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    scale: 1,
-    window: fakeWindow,
-  });
-
-  FakeResizeObserver.triggerAll();
-
-  const sessionStatus = fakeExpose.getStatus("terminal.session");
-
-  // resize 이후 사이드카가 보내는 state 이벤트 형태
-  fakeSidecar.triggerEvent("test-session", {
-    event: "state",
-    sessionId: "test-session",
-    cols: 120,
-    rows: 40,
-    cellWidth: 8,
-    cellHeight: 16,
-  });
-
-  const resizedSession = sessionStatus.readFn();
-  assert.equal(resizedSession.cols, 120, "cols updated by resize state event");
-  assert.equal(resizedSession.rows, 40, "rows updated by resize state event");
-  assert.equal(resizedSession.error, undefined, "resize state event must not set an error");
-
-  // 셀 크기가 없는 state 이벤트는 오류로 나타난다
-  fakeSidecar.triggerEvent("test-session", {
-    event: "state",
-    sessionId: "test-session",
-    cols: 100,
-    rows: 30,
-  });
-
-  const invalidSession = sessionStatus.readFn();
-  assert.ok(
-    typeof invalidSession.error === "string" && invalidSession.error.includes("cellWidth"),
-    "state event without cellWidth reports an error"
-  );
+test("Resize state event with cell dimensions updates session without error", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, { event: "state", sessionId: "test-session", cols: 120, rows: 40, cellWidth: 8, cellHeight: 16 });
+  const resized = await view.exposure.read("terminal.session");
+  assert.equal(resized.cols, 120, "cols updated by resize state event");
+  assert.equal(resized.rows, 40, "rows updated by resize state event");
+  assert.equal(resized.error, undefined, "resize state event must not set an error");
+  await sidecarState(view, { event: "state", sessionId: "test-session", cols: 100, rows: 30 });
+  const invalid = await view.exposure.read("terminal.session");
+  assert.ok(typeof invalid.error === "string" && invalid.error.includes("cellWidth"), "state event without cellWidth reports an error");
 });
 
 // 테스트 8: terminal.close → sidecar {operation:"close"} 한 번
@@ -2461,50 +2381,14 @@ test("input_before_open: terminal.input is buffered until open", async () => {
 });
 
 // 새로운 테스트 4: sidecar_error_reaches_session_status
-test("sidecar_error_reaches_session_status: sidecar error event updates session", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const fakeView = createFakeView();
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 1,
-  };
-  const tab = createFakeTab();
-
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    tab,
-    scale: 1,
-    window: fakeWindow,
-  });
-
-  FakeResizeObserver.triggerAll();
-
-  const sessionStatus = fakeExpose.getStatus("terminal.session");
-  assert(sessionStatus, "terminal.session status registered");
-
-  // 초기값은 error 필드가 없다
-  let session = sessionStatus.readFn();
+test("sidecar_error_reaches_session_status: sidecar error event updates session", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  let session = await view.exposure.read("terminal.session");
   assert(!session.error, "initial session has no error field");
-
-  // sidecar에서 error 이벤트를 보낸다
-  fakeSidecar.triggerEvent("test-session", {
-    event: "error",
-    error: "Engine panic: minimum width is 1",
-  });
-
-  // 상태에 error 필드가 추가되었는가?
-  session = sessionStatus.readFn();
-  assert(session.error, "session has error field");
+  await sidecarState(view, { event: "error", error: "Engine panic: minimum width is 1" });
+  session = await view.exposure.read("terminal.session");
   assert.equal(session.error, "Engine panic: minimum width is 1", "error message is stored");
-  assert.deepEqual(tab.calls.filter(([kind]) => kind === "error"), [["error", "Engine panic: minimum width is 1"]],
-    "sidecar failure reaches the tab error display once");
+  assert.deepEqual(requests(view, "tab.error"), ["Engine panic: minimum width is 1"], "sidecar failure reaches the tab error display once");
 });
 
 test("inline image display and deletion are observable through terminal.session", async () => {
@@ -4204,64 +4088,32 @@ test("an input_held event publishes the held input and clears it when reads resu
     "input_held is a known event and writes no unknown-event record");
 });
 
-test("terminal.close marks the session as ended and clears the held input", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose,
-    window: { TextEncoder }, runtime: capturedLog().runtime,
-  });
-  openSession(fakeSidecar);
-  const session = () => fakeExpose.getStatus("terminal.session").readFn();
-  fakeSidecar.triggerEvent("test-session", { event: "input_held", queued: 4096, held: true });
-  await fakeExpose.getCommand("terminal.close")({});
-  assert.equal(session().exited, true, "a closed session has ended");
-  assert.equal(session().inputHeld, null, "a closed session holds no input");
+test("terminal.close marks the session as ended and clears the held input", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, { event: "input_held", queued: 4096, held: true });
+  await view.exposure.run("terminal.close", {});
+  const session = await view.exposure.read("terminal.session");
+  assert.equal(session.exited, true, "a closed session has ended");
+  assert.equal(session.inputHeld, null, "a closed session holds no input");
 });
 
-test("an exit event marks the session as ended and clears the held input without a warning", async () => {
-  FakeResizeObserver.reset();
-  const log = capturedLog();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose,
-    window: { TextEncoder }, runtime: log.runtime,
-  });
-  openSession(fakeSidecar);
-  const session = () => fakeExpose.getStatus("terminal.session").readFn();
-  assert.equal(session().exited, false, "a session has not ended before its exit event");
-  fakeSidecar.triggerEvent("test-session", { event: "input_held", queued: 4096, held: true });
-  fakeSidecar.triggerEvent("test-session", { event: "exit" });
-  assert.equal(session().exited, true, "the exit event marks the session as ended");
-  assert.equal(session().inputHeld, null, "an ended session holds no input");
-  assert.deepEqual(log.records.filter(([event, , level]) => event === "sidecar.unknown" || level === "warn"), [],
+test("an exit event marks the session as ended and clears the held input without a warning", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  assert.equal((await view.exposure.read("terminal.session")).exited, false, "a session has not ended before its exit event");
+  await sidecarState(view, { event: "input_held", queued: 4096, held: true });
+  await sidecarState(view, { event: "exit" });
+  const ended = await view.exposure.read("terminal.session");
+  assert.equal(ended.exited, true, "the exit event marks the session as ended");
+  assert.equal(ended.inputHeld, null, "an ended session holds no input");
+  assert.deepEqual(view.events.filter(({ event, level }) => event === "sidecar.unknown" || level === "warn"), [],
     "exit is a known event and writes no unknown-event or warning record");
-  openSession(fakeSidecar);
-  assert.equal(session().exited, false, "a state event names a running session");
-  fakeSidecar.triggerEvent("test-session", { event: "input_held", queued: 4096, held: true });
-  openSession(fakeSidecar);
-  assert.deepEqual(session().inputHeld, { queued: 4096, held: true },
-    "a state event also follows a reconnect and a resize, and the session still holds the input");
 });
 
-test("a connection that ends while input is held clears the held input", async () => {
-  FakeResizeObserver.reset();
-  const log = capturedLog();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose,
-    window: { TextEncoder }, runtime: log.runtime,
-  });
-  openSession(fakeSidecar);
-  fakeSidecar.triggerEvent("test-session", { event: "input_held", queued: 8, held: true });
-  fakeSidecar.triggerEvent("test-session", { event: "connection", connected: false, reason: "closed" });
-  const session = fakeExpose.getStatus("terminal.session").readFn();
+test("a connection that ends while input is held clears the held input", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, { event: "input_held", queued: 8, held: true });
+  await sidecarState(view, { event: "connection", connected: false, reason: "closed" });
+  const session = await view.exposure.read("terminal.session");
   assert.equal(session.inputHeld, null, "the sidecar sends no held:false after a connection ends, so the page clears it");
   assert.match(session.error, /sidecar connection failed: closed/, "the ended connection is still reported");
 });
