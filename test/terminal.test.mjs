@@ -2301,39 +2301,12 @@ test("Resize state event with cell dimensions updates session without error", as
 });
 
 // 테스트 8: terminal.close → sidecar {operation:"close"} 한 번
-test("terminal.close sends close message to sidecar", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const fakeView = createFakeView();
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 1,
-  };
-
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    scale: 1,
-    window: fakeWindow,
-  });
-
-  // ResizeObserver 콜백을 호출하여 open을 전송한다
-  FakeResizeObserver.triggerAll();
-
-  const closeCommand = fakeExpose.getCommand("terminal.close");
-  assert(closeCommand, "terminal.close command registered");
-
-  fakeSidecar.reset();
-  await closeCommand();
-
-  const messages = fakeSidecar.getMessages();
-  const closeMessage = messages.find((m) => m.body.operation === "close");
-  assert(closeMessage, "close message sent to sidecar");
+test("terminal.close sends close message to sidecar", async (t) => {
+  const view = await openTerminal(t);
+  await view.exposure.run("terminal.close", {});
+  const closes = sidecarSends(view).filter(({ body }) => body.operation === "close");
+  assert.equal(closes.length, 1, "one close message is sent to the sidecar");
+  assert.equal(closes[0].id, SURFACE);
 });
 
 test("terminal.image.inline.delete sends one explicit owned-image deletion", async () => {
