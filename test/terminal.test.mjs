@@ -4071,20 +4071,13 @@ test("input that a respawned service refused flows into the session that reopens
   assert.ok(region, "the region stays attached");
 });
 
-test("input refused by a session that ended is an error and is not sent again", { timeout: 10000 }, async () => {
-  FakeResizeObserver.reset();
-  const sidecar = createFakeSidecar();
-  const expose = createFakeExpose();
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function, sidecar, expose,
-    window: { TextEncoder },
-  });
-  openSession(sidecar);
-  sidecar.triggerEvent("test-session", { event: "exit" });
+test("input refused by a session that ended is an error and is not sent again", { timeout: 10000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, { event: "exit" });
   const request = { operation: "paste", text: "late" };
-  sidecar.triggerEvent("test-session", { error: "Session not open", request });
-  assert.equal(expose.getStatus("terminal.session").readFn().error, "Session not open");
-  assert.equal(sidecar.getMessages().filter(({ body }) => body.operation === "paste" || body.operation === "open").length, 1,
+  await sidecarState(view, { error: "Session not open", request });
+  assert.equal((await view.exposure.read("terminal.session")).error, "Session not open");
+  assert.equal(sidecarSends(view).filter(({ body }) => body.operation === "paste" || body.operation === "open").length, 1,
     "the ended session is not reopened and the input is not sent again");
 });
 
