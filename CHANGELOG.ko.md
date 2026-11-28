@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P245: `make create-dev-links`는 `@soksak/plugin-api`를 core의 개발 사본에 연결해서, 로컬 batch의 `make check`와 `make pack`이 현재 plugin 계약을 읽는다. `events.json`은 page가 내보내지만 catalog에 없던 `plugin.terminal.session.ended`를 선언한다.
 - P136: `terminal.session`은 테마의 선택 색 token인 `selectionColor`를 선언한다. 이 값은 page가 theme 연산과 함께 보낸다. Red: 재연결 시험이 없는 field에서 실패했다. Green: `test/terminal.test.mjs`와 `test/manifest.test.mjs`가 386 of 386 통과한다.
 - P136: `terminal.session`의 테마 배경은 새 field `themeBackground`다. 이전에는 배경 작업 목록을 담는 `background`에 저장되어 processes event마다 덮어써졌다. theme event는 `themeBackground`를 설정하고 processes event는 이를 바꾸지 않는다. Red: `test/terminal.test.mjs`의 테마 배경 시험이 없는 field에서 실패했다. Green: 그 파일과 `test/manifest.test.mjs`가 386 of 386 통과한다.
 

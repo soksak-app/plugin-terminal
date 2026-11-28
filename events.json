@@ -386,6 +386,31 @@
       },
       "description": "A staged session handle was not redeemed within its lifetime, and the page removed it. The record names no handle and no variable."
     },
+    "plugin.terminal.session.ended": {
+      "layer": "plugin",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refused": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session",
+          "refused"
+        ]
+      },
+      "description": "The owned session of the tab ended, and the page refused the requests that were still pending: the count of the refused requests is `refused`. The record names no variable."
+    },
     "plugin.terminal.close": {
       "layer": "plugin",
       "class": "lifecycle",

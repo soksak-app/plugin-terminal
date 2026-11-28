@@ -1,5 +1,5 @@
 # terminal plugin repository 의 test 와 pack(docs/features.md). pack 은 pnpm pack 으로 release 를 쓴다.
-.PHONY: install test test-app check check-manifest pack check-candidate-install check-push install-hooks test-app-agent-role
+.PHONY: install test test-app check check-manifest create-dev-links pack check-candidate-install check-push install-hooks test-app-agent-role
 
 # The installation stage (core docs/spec/plugins.md#repositories): it installs the locked dependencies; the tests, checks and packs consume them without installing.
 install:
@@ -33,6 +33,14 @@ check: check-manifest
 # package.json pins, the release of the lowest core that engines.soksak admits, as the installer of core reads them.
 check-manifest:
 	node scripts/check-manifest.mjs
+
+# create-dev-links points @soksak/plugin-api at the development checkout of core, whose plugin API reads the current plugin contract
+# (core docs/operations/install.md#local-development-links). An install replaces the link, so the developer runs this step after
+# each install; the local checks and packs run after it, and CI does not run it.
+CORE_CHECKOUT ?= $(abspath ../../core)
+create-dev-links:
+	@test -f "$(CORE_CHECKOUT)/packages/plugin-api/index.js" || { echo "make create-dev-links CORE_CHECKOUT=<core checkout>" >&2; exit 2; }
+	ln -sfn "$(CORE_CHECKOUT)/packages/plugin-api" node_modules/@soksak/plugin-api
 
 pack: check
 	@test -n "$(OUT)" || { echo "make pack OUT=<folder>" >&2; exit 2; }
