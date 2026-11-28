@@ -69,3 +69,78 @@ test("region key event for ArrowUp sends the Up key without escape sequences", {
     if (action.type === "insert") assert.notMatch(action.text, /\x1b\[/, "no escape sequences in inserted text");
   }
 });
+
+// The input sends of the session after the first `from` sends that the page makes, as the native insert family judges them.
+const insertSends = (view, from) => inputs(view, from).filter(({ actions }) => actions.some(({ type }) => type === "insert"));
+
+test("a native insert sends committed bytes with its resulting preedit in one sidecar request", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const preedit = {
+    text: "ㅏㅏ", markedRange: { location: 0, length: 2 }, selectedRange: { location: 2, length: 0 },
+    replacementRange: null, attributed: false,
+  };
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([inputInsert("ㅏㅏ")], preedit, { cids: ["ime.commit"] }));
+  const sent = insertSends(view, before);
+  assert.equal(sent.length, 1, "the native insert is one VT input operation");
+  assert.equal(sent[0].actions[0].text, "ㅏㅏ");
+  assert.deepEqual(sent[0].preedit, preedit, "the same request carries the resulting preedit before PTY echo can race its clear");
+  assert.deepEqual(await view.exposure.read("terminal.compose"), preedit,
+    "the public compose status reflects the insert's resulting input-document snapshot");
+});
+
+test("a native insert without a resulting preedit snapshot is rejected before sending bytes", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const prior = await view.exposure.read("terminal.compose");
+  const before = sessionSends(view).length;
+  await regionInput(view, { type: "input", actions: [inputInsert("ㅏㅏ")], errors: [], cids: ["ime.missing-snapshot"] });
+  assert.equal(insertSends(view, before).length, 0, "missing final state cannot be sent as a committed insert");
+  assert.deepEqual(await view.exposure.read("terminal.compose"), prior, "invalid insert leaves the prior compose state unchanged");
+});
+
+test("a native insert and same-turn Backspace reach the sidecar in callback order", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const emptyPreedit = {
+    text: "", markedRange: null, selectedRange: { location: 0, length: 0 }, replacementRange: null, attributed: false,
+  };
+  const before = sessionSends(view).length;
+  // Both callbacks start in the same turn; the page sends them in the order they were given.
+  const handled = [
+    view.composition.input(inputEvent([inputInsert("a")], emptyPreedit, { cids: ["ime.same-turn-insert"] })),
+    view.composition.input(inputEvent([inputKey("Backspace")], emptyPreedit, { cids: ["ime.same-turn-backspace"] })),
+  ];
+  await Promise.all(handled);
+  await view.settled();
+  const sent = inputs(view, before);
+  assert.equal(sent.length, 2, "both native callbacks reach the sidecar");
+  assert.deepEqual(sent[0], { operation: "input", actions: [inputInsert("a")], preedit: emptyPreedit },
+    "the first request carries its action and empty preedit");
+  assert.deepEqual(sent[1], { operation: "input", actions: [inputKey("Backspace")], preedit: emptyPreedit },
+    "the following Backspace remains the second sidecar input");
+});
+
+test("native inserts send empty and unchanged preedit snapshots with each commit", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const emptyPreedit = {
+    text: "", markedRange: null, selectedRange: { location: 0, length: 0 }, replacementRange: null, attributed: false,
+  };
+  const unchangedPreedit = {
+    text: "same", markedRange: { location: 0, length: 4 }, selectedRange: { location: 4, length: 0 },
+    replacementRange: null, attributed: false,
+  };
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([inputInsert("a")], emptyPreedit, { cids: ["ime.empty"] }));
+  await regionInput(view, inputEvent([inputInsert("b")], unchangedPreedit, { cids: ["ime.unchanged"] }));
+  await regionInput(view, inputEvent([inputInsert("c")], unchangedPreedit, { cids: ["ime.unchanged-again"] }));
+  const sent = insertSends(view, before);
+  assert.equal(sent.length, 3, "each native commit sends one input request");
+  assert.deepEqual(sent.map((body) => body.preedit), [emptyPreedit, unchangedPreedit, unchangedPreedit],
+    "empty and unchanged preedit snapshots are transmitted exactly with their commits");
+  assert.deepEqual(sent.map((body) => body.actions[0].text), ["a", "b", "c"], "each snapshot remains attached to its own committed bytes");
+  assert.deepEqual(await view.exposure.read("terminal.compose"), unchangedPreedit,
+    "the current compose status follows the latest native insert snapshot");
+});

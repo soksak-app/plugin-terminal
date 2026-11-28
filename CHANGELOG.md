@@ -1,5 +1,6 @@
 # Changelog
 
+- P141-1-3-1-2: The native insert tests (committed bytes with their resulting preedit, a missing snapshot, a same-turn Backspace, empty and unchanged snapshots) run on the real view page in `test/terminal-region-input.test.mjs`, and they move out of `test/terminal.test.mjs`. Red: sending no preedit in the input send of `ui/terminal.js` fails 3 of the 4 native insert tests, and the file runs 5 pass and 3 fail. Green: the region file passes 8 of 8, and the terminal and region files together pass 410 of 410.
 - P173: The pinned core 0.0.51 carries F982, so the checks of main read the `activity: true` of `terminal.activity` (P167); the manifest check and the manifest test pass.
 - P141-1-3-1-2: The native input builders (`inputPreedit`, `inputInsert`, `inputKey`, `inputCommand`, `inputEvent`) are exported by `test/fixtures/view-page.mjs`, and the copies in both test files are removed. The move changes no test: the terminal and region test files pass 410 of 410 before and after.
 - P141-1-3-1-2: The region insert, Enter and Up key tests run on the real view page in `test/terminal-region-input.test.mjs`, and they move out of `test/terminal.test.mjs`. Red: sending no actions in the input send of `ui/terminal.js` fails all 4 region tests (0 pass, 4 fail). Green: the region test file passes 4 of 4.
