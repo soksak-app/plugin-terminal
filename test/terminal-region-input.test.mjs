@@ -2,7 +2,7 @@
 // opens the session, on the real view page (test/fixtures/view-page.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inputEvent, inputInsert, inputKey, openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
+import { inputEvent, inputInsert, inputKey, inputPreedit, openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
 
 
 // The sends of the session that are not render sync: the font, cursor and screen reads are the page's drawing, as in terminal.test.mjs.
@@ -143,4 +143,82 @@ test("native inserts send empty and unchanged preedit snapshots with each commit
   assert.deepEqual(sent.map((body) => body.actions[0].text), ["a", "b", "c"], "each snapshot remains attached to its own committed bytes");
   assert.deepEqual(await view.exposure.read("terminal.compose"), unchangedPreedit,
     "the current compose status follows the latest native insert snapshot");
+});
+
+// The messages of the error records that the page logged, in order.
+const errorMessages = (view) => view.events.filter(({ level }) => level === "error").map(({ fields }) => fields?.message);
+
+test("native input transaction submits ordered actions and final preedit once", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const preedit = {
+    text: "", markedRange: null, selectedRange: { location: 0, length: 0 }, replacementRange: null, attributed: false,
+  };
+  const event = {
+    type: "input",
+    actions: [
+      { type: "insert", text: "ㅏ", replacementRange: null, attributed: false },
+      { type: "insert", text: "ㅏㅏ", replacementRange: null, attributed: false },
+      { type: "command", selector: "deleteBackward" },
+    ],
+    preedit,
+    errors: [],
+    cids: ["ime.key.4"],
+  };
+  const before = sessionSends(view).length;
+  await regionInput(view, event);
+  const sent = inputs(view, before);
+  assert.equal(sent.length, 1, "one native input scope sends one VT request");
+  assert.deepEqual(sent[0], { operation: "input", actions: event.actions, preedit },
+    "the VT request preserves ordered actions and the final strict snapshot");
+  assert.deepEqual(await view.exposure.read("terminal.compose"), preedit, "the final snapshot is applied once to compose status");
+  // The focus sync that opens the session carries no identifiers, so the transaction is the input send with its actions.
+  const request = sidecarSends(view).find(({ body }) => body.operation === "input" && body.actions.length === event.actions.length);
+  assert.deepEqual(request.cids, event.cids, "the native scope correlation identifiers reach the VT request");
+});
+
+test("native input validates every action before changing compose or sending", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = await view.exposure.read("terminal.compose");
+  const sentBefore = sessionSends(view).length;
+  const event = inputEvent([
+    inputInsert("committed"),
+    { type: "key", key: "Backspace", shift: false, alt: false, ctrl: "invalid" },
+  ], inputPreedit("new preedit"));
+  await regionInput(view, event);
+  assert.deepEqual(await view.exposure.read("terminal.compose"), before, "a malformed later action cannot apply the final preedit");
+  assert.equal(inputs(view, sentBefore).length, 0, "a malformed later action cannot send a valid action prefix");
+  assert.match(errorMessages(view).at(-1), /modifiers must be booleans/, "the malformed action is reported");
+});
+
+test("native input sends valid actions once before reporting ordered errors", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([], inputPreedit("marked"), {
+    errors: [{ reason: "first native error" }, { reason: "second native error" }],
+  }));
+  const sent = inputs(view, before);
+  assert.equal(sent.length, 1, "a compose-only transaction still sends once");
+  assert.deepEqual(sent[0], { operation: "input", actions: [], preedit: inputPreedit("marked") });
+  assert.deepEqual(errorMessages(view).slice(-2), ["terminal input failed: first native error", "terminal input failed: second native error"],
+    "valid transaction errors are reported in source order after the request");
+});
+
+test("native input reports callback errors when its VT request fails", { timeout: 20000 }, async (t) => {
+  // The sidecar refuses each input send, as a failed VT request does; the session open and the focus read still answer.
+  const view = await openTerminal(t, {
+    sidecar: (body) => {
+      if (body.operation === "input") throw new Error("input unavailable");
+      return null;
+    },
+  });
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([], inputPreedit(), { errors: [{ reason: "native callback failed" }] }));
+  const messages = errorMessages(view);
+  assert.ok(messages.includes("terminal input failed: input unavailable"), JSON.stringify(messages));
+  assert.ok(messages.includes("terminal input failed: native callback failed"), JSON.stringify(messages));
+  assert.equal(inputs(view, before).length, 1, "the failed transaction is sent once and its failure is not reported as delivered");
 });
