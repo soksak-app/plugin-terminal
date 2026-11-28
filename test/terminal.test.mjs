@@ -4734,28 +4734,6 @@ test("the trace records each input with its text, the session gate and the flush
   assert.deepEqual(recorded.find(([event]) => event === "session.gate"), ["session.gate", { open: true, event: "state" }]);
 });
 
-test("the trace records one native input transaction with its actions and final ranges", async () => {
-  const attach = createFakeAttachImage();
-  const sidecar = createFakeSidecar();
-  const lines = [];
-  let region;
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: { TextEncoder }, runtime: { log: recorder(lines) },
-  });
-  openSession(sidecar);
-  const transaction = inputEvent([
-    inputKey("Char", "s"), inputKey("Enter"),
-    inputInsert("secret", { replacementRange: { location: 28, length: 1 } }),
-  ], inputPreedit("비밀", { markedRange: { location: 0, length: 2 }, selectedRange: { location: 2, length: 0 },
-    replacementRange: { location: 4, length: 1 } }));
-  region._trigger("input", transaction);
-  const ime = lines.filter(([event]) => event === "ime").map(([, fields]) => JSON.parse(JSON.stringify(fields)));
-  assert.deepEqual(ime, [{ kind: "native-input", input: {
-    actions: transaction.actions, preedit: transaction.preedit, errors: [],
-  }, cids: transaction.cids }]);
-});
-
 test("the trace records every message sent to the sidecar with its result, every event received and every region event", async () => {
   const attach = createFakeAttachImage();
   const sidecar = createFakeSidecar();

@@ -542,3 +542,16 @@ test("the events input and send carry the cids of their input", { timeout: 20000
   const send = view.events.find(({ event, fields }) => event === "send" && fields.body?.operation === "input" && fields.body.actions.some(({ type }) => type !== "focus"));
   assert.deepEqual(send?.cids, ["b1.7"], "the send event did not carry the cids");
 });
+
+test("the trace records one native input transaction with its actions and final ranges", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const transaction = inputEvent([
+    inputKey("Char", "s"), inputKey("Enter"),
+    inputInsert("secret", { replacementRange: { location: 28, length: 1 } }),
+  ], inputPreedit("비밀", { markedRange: { location: 0, length: 2 }, selectedRange: { location: 2, length: 0 },
+    replacementRange: { location: 4, length: 1 } }));
+  await regionInput(view, transaction);
+  const ime = view.events.filter(({ event }) => event === "ime").map(({ fields }) => JSON.parse(JSON.stringify(fields)));
+  assert.deepEqual(ime, [{ kind: "native-input", input: { actions: transaction.actions, preedit: transaction.preedit, errors: [] }, cids: transaction.cids }]);
+});
