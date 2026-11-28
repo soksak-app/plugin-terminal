@@ -1,5 +1,6 @@
 # Changelog
 
+- P173: The pinned core 0.0.51 carries F982, so the checks of main read the `activity: true` of `terminal.activity` (P167); the manifest check and the manifest test pass.
 - P141-1-3-1-2: The native input builders (`inputPreedit`, `inputInsert`, `inputKey`, `inputCommand`, `inputEvent`) are exported by `test/fixtures/view-page.mjs`, and the copies in both test files are removed. The move changes no test: the terminal and region test files pass 410 of 410 before and after.
 - P141-1-3-1-2: The region insert, Enter and Up key tests run on the real view page in `test/terminal-region-input.test.mjs`, and they move out of `test/terminal.test.mjs`. Red: sending no actions in the input send of `ui/terminal.js` fails all 4 region tests (0 pass, 4 fail). Green: the region test file passes 4 of 4.
 - P141-1-3-1-2: The region input that waits for the session runs on the real view page in `test/terminal-region-input.test.mjs`. The test moves out of `test/terminal.test.mjs`. Red: the flush order reversed in `ui/terminal.js` fails the order assertion (`actual` the Enter input, `expected` the insert input; 0 pass, 1 fail). Green: the region test file passes 1 of 1.
