@@ -4521,6 +4521,8 @@ test("a sidecar reconnection reopens the session and re-sends the bootstrap", as
   const retheme = messages().filter(({ body }) => body.operation === "theme").at(-1).body;
   assert.deepEqual(retheme, { operation: "theme", mode: "dark", background: themeTokens["--card"],
     foreground: themeTokens["--fg"], cursor: themeTokens["--fg"], selection: themeTokens["--rail"] });
+  // The selection colour token that the theme sends is a declared session field.
+  assert.equal(expose.getStatus("terminal.session").readFn().selectionColor, themeTokens["--rail"], "the session states the selection colour");
   const refont = messages().filter(({ body }) => body.operation === "font").at(-1).body;
   assert.equal(refont.family, SHELL_SETTINGS.read()["font.family"]);
   const recursor = messages().filter(({ body }) => body.operation === "cursor").at(-1).body;

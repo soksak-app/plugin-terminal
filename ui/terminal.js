@@ -612,6 +612,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     theme: "dark",
     // The default background of the applied theme, `#rrggbb`, or null before the theme event.
     themeBackground: null,
+    // The selection colour token of the applied theme, or null before a theme with that token.
+    selectionColor: null,
   };
   // The terminal state of the session (core docs/spec/terminal-state.md): the value before the first read, then the read reply
   // and each change event.
@@ -934,6 +936,9 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     if (mode !== "dark" && mode !== "light") throw new Error(`terminal theme mode is invalid: ${String(mode)}`);
     // An ended owned session takes no request; the theme applies to the page only (docs/spec/owned-sessions.md#session-end).
     if (endedSession !== null) return;
+    // The selection colour token that the theme sends is the session selection colour, which the status declares.
+    session = { ...session, selectionColor: typeof tokens["--rail"] === "string" ? tokens["--rail"] : null };
+    changed("session");
     await terminal.send(id, { operation: "theme", mode, background: tokens["--card"],
       foreground: tokens["--fg"], cursor: tokens["--fg"], selection: tokens["--rail"] });
   };
