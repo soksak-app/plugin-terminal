@@ -35,7 +35,7 @@ only as the environment of its process, in the open request to the vt sidecar ([
 
 - A declared command of the terminal plugin stages the variables: `{variables: [{name, value}]}` returns `{handle}`.
   The command is declared with its `variables` parameter as a secret value, so the command runtime never records the values
-  (core F1400). The stage command is not declared yet.
+  ([command parameters](https://github.com/soksak-app/core/blob/main/docs/spec/exposure.md#command-parameters)). The stage command is not declared yet.
 
 ## Changed files
 

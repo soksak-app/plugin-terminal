@@ -24,7 +24,7 @@
 
 ## 스테이지
 
-- 터미널 플러그인의 선언된 명령이 변수를 스테이지한다. `{variables: [{name, value}]}`를 받아 `{handle}`을 돌려준다. 명령은 `variables`를 비밀 값으로 선언하므로 명령 런타임은 값을 기록하지 않는다(core F1400). 스테이지 명령은 아직 선언되지 않았다.
+- 터미널 플러그인의 선언된 명령이 변수를 스테이지한다. `{variables: [{name, value}]}`를 받아 `{handle}`을 돌려준다. 명령은 `variables`를 비밀 값으로 선언하므로 명령 런타임은 값을 기록하지 않는다([명령 매개변수](https://github.com/soksak-app/core/blob/main/docs/spec/exposure.ko.md#command-parameters)). 스테이지 명령은 아직 선언되지 않았다.
 
 ## 변경 파일
 
