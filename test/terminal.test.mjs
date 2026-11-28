@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { beforeEach } from "node:test";
 import { shellQuotePath } from "./fixtures/plugin-api/index.mjs";
+import { callsOf, openTerminal, requests, sidecarSends, SURFACE } from "./fixtures/view-page.mjs";
 import { applyScreenMessage, screenHash } from "./fixtures/plugin-api/screen-hash.mjs";
 import * as terminalDiagnostics from "../ui/terminal-diagnostics.js";
 import { screenMessage } from "./screen-message.mjs";
@@ -566,43 +567,16 @@ test("terminal.screen publishes sidecar output without polling or input commands
 });
 
 // 테스트 1: 부팅 → attachImage가 한 번 호출되고 sidecar에 open이 간다
-test("Boot: attachImage called once and sidecar receives open message", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const fakeView = createFakeView();
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 2,
-  };
-
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    scale: 2,
-    window: fakeWindow,
-  });
-
-  // attachImage가 정확히 한 번 호출되었는가?
-  assert.equal(fakeAttachImage.getCalls().length, 1, "attachImage called once");
-  const attachCall = fakeAttachImage.getCalls()[0];
-  assert.equal(attachCall.name, "view", "attachImage called with name 'view'");
-  // The creation names no sidecar, which the host composition resolves, and gives the input handler of the region.
-  assert.deepEqual(Object.keys(attachCall.creation ?? {}), ["input"], "the creation gives only the input handler");
-  assert.equal(typeof attachCall.creation.input, "function", "the input handler is given at the creation");
-
-  // sidecar에 open이 갔는가?
-  const messages = fakeSidecar.getMessages();
-  const openMessage = messages.find((m) => m.body.operation === "open");
-  assert(openMessage, "open message sent to sidecar");
-  assert.equal(openMessage.body.image, "view", "open message has image: 'view'");
-  assert.equal("width" in openMessage.body, false, "DOM width is not sent");
-  assert.equal("height" in openMessage.body, false, "DOM height is not sent");
-  assert.equal("scale" in openMessage.body, false, "DOM scale is not sent");
+test("Boot: attachImage called once and sidecar receives open message", async (t) => {
+  const view = await openTerminal(t);
+  // The composition is created once, and the region gives its input element at the creation.
+  assert.equal(callsOf(view, "composition.create").length, 1, "the composition is created once");
+  assert.notEqual(view.composition.input, null, "the input element is given at the creation");
+  const open = sidecarSends(view).find(({ body }) => body.operation === "open");
+  assert.ok(open, "open message sent to sidecar");
+  assert.equal(open.id, SURFACE);
+  assert.equal(open.body.image, "view", "open message has image: 'view'");
+  for (const key of ["width", "height", "scale"]) assert.equal(key in open.body, false, `DOM ${key} is not sent`);
 });
 
 // The region takes the first responder before the creation of its composition answers, so its handler is given at the creation
@@ -837,16 +811,9 @@ test("terminal.paste reads explicit user text once and sends it as one paste req
   assert.deepEqual(fakeSidecar.getMessages().map(({ body }) => body), [{ operation: "paste", text: "printf 'user paste'\n" }]);
 });
 
-test("a session opens the shell that the shell setting names", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(),
-    settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
-    window: { TextEncoder },
-  });
-  const open = fakeSidecar.getMessages().find((message) => message.body.operation === "open");
+test("a session opens the shell that the shell setting names", async (t) => {
+  const view = await openTerminal(t, { settings: { shell: "login" } });
+  const open = sidecarSends(view).find(({ body }) => body.operation === "open");
   assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login" });
 });
 
@@ -880,44 +847,25 @@ test("a refused attach of an owned session fails the terminal with the sidecar r
   }), /attach owned-1: session owned-1 is shown by surface other/);
 });
 
-test("a tab whose start parameters name a program opens that program with its arguments and no shell", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(),
-    tab: { title() {}, footer() {}, directory() {}, notify() {}, error() {},
-      params: { program: "/usr/bin/recorder", args: ["--flag", "value"], role: null } },
-    settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
-    window: { TextEncoder },
+test("a tab whose start parameters name a program opens that program with its arguments and no shell", async (t) => {
+  const view = await openTerminal(t, {
+    params: { program: "/usr/bin/recorder", args: ["--flag", "value"], role: null },
+    settings: { shell: "login" },
   });
-  const open = fakeSidecar.getMessages().find((message) => message.body.operation === "open");
+  const open = sidecarSends(view).find(({ body }) => body.operation === "open");
   assert.deepEqual(open.body, { operation: "open", image: "view", program: "/usr/bin/recorder", args: ["--flag", "value"] });
 });
 
-test("a tab whose parameters name arguments without a program does not open a session", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  await assert.rejects(startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(),
-    tab: { title() {}, footer() {}, directory() {}, notify() {}, error() {}, params: { args: ["x"] } },
-    settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
-    window: { TextEncoder },
-  }), /args require program/);
-  assert.equal(fakeSidecar.getMessages().some((message) => message.body.operation === "open"), false);
+test("a tab whose parameters name arguments without a program does not open a session", async (t) => {
+  const view = await openTerminal(t, { params: { args: ["x"] }, settings: { shell: "login" } });
+  assert.ok(requests(view, "tab.error").some((text) => /args require program/.test(text)), "the refusal is shown on the tab");
+  assert.equal(sidecarSends(view).some(({ body }) => body.operation === "open"), false);
 });
 
-test("a session without a shell setting is not opened", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  await assert.rejects(startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: createFakeExpose(),
-    settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: undefined }), on: () => () => {} },
-    window: { TextEncoder },
-  }), /terminal shell setting is missing/);
-  assert.equal(fakeSidecar.getMessages().some((message) => message.body.operation === "open"), false);
+test("a session without a shell setting is not opened", async (t) => {
+  const view = await openTerminal(t, { settings: { shell: undefined } });
+  assert.ok(requests(view, "tab.error").some((text) => /terminal shell setting is missing/.test(text)), "the refusal is shown on the tab");
+  assert.equal(sidecarSends(view).some(({ body }) => body.operation === "open"), false);
 });
 
 test("the region's paste action runs terminal.paste once", async () => {

@@ -29,9 +29,10 @@ const LOG_LEVELS = { lifecycle: "trace", input: "trace", call: "trace", io: "tra
 const THEME = { scheme: "dark", tokens: { "--card": "#ffffff", "--fg": "#252735", "--edge": "#d8dbe4", "--rail": "#5962e8" } };
 
 /** The settings of the plugin with their defaults, and the shell of the session. */
-const settingsValues = () => ({
+const settingsValues = (overrides = {}) => ({
   ...Object.fromEntries(Object.entries(manifest.settings).map(([key, { default: value }]) => [key, value])),
   shell: "/bin/sh",
+  ...overrides,
 });
 
 /**
@@ -96,12 +97,14 @@ function installGlobals(window) {
  *     create        function(elements, view) that runs at each composition.create before it answers, as the host delivers the input
  *                   in the answer of the creation
  *     arrange       function(bridge) that the test runs after the standard answers, to arrange or replace any answer
+ *     params        the tab start parameters of the surface ({program, args, role}, {session}), or null
+ *     settings      the plugin settings that replace their defaults, by key
  *
  * The view is closed when the test ends. Returns the view: window, bridge (its rec.calls are the calls of the page on the plugin
  * API, in order), exposure (the exposure the page created: run, read), composition (the input handler and the region listeners),
  * events (the records of runtime.log), settled(), push(key, arg, ...args), close().
  */
-export async function openTerminal(t, { diagnostic = true, sidecar = () => null, region = {}, create, arrange } = {}) {
+export async function openTerminal(t, { diagnostic = true, sidecar = () => null, region = {}, create, arrange, params = null, settings = {} } = {}) {
   if (open) throw new Error("a view is already open in this test process; close it before opening another");
   open = true;
   const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>", { url: "soksak://terminal/ui/terminal.html", pretendToBeVisual: true });
@@ -109,7 +112,7 @@ export async function openTerminal(t, { diagnostic = true, sidecar = () => null,
   window.ResizeObserver = class ResizeObserver { observe() {} unobserve() {} disconnect() {} };
   const restoreGlobals = installGlobals(window);
   const declarations = diagnostic ? DIAGNOSTIC_DECLARATIONS : DECLARATIONS;
-  window.sokSurface = { surface: SURFACE, params: null, origin: { directory: null }, project: null, declarations,
+  window.sokSurface = { surface: SURFACE, params, origin: { directory: null }, project: null, declarations,
     diagnostics: diagnostic ? diagnostics : null };
   window.sokTheme = THEME;
   window.webkit = { messageHandlers: { "sok-view": { postMessage() { throw new Error("the plugin API fixture owns the sok-view channel"); } } } };
@@ -141,7 +144,7 @@ export async function openTerminal(t, { diagnostic = true, sidecar = () => null,
     view.bridge = bridge;
     const { rec } = bridge;
     rec.arrange("runtime.textSize.read", 1);
-    rec.arrange("runtime.settings.read", settingsValues());
+    rec.arrange("runtime.settings.read", settingsValues(settings));
     rec.arrange("runtime.log.levels", () => LOG_LEVELS);
     for (const level of ["debug", "info", "warn", "error", "trace"]) {
       rec.arrange(`runtime.log.${level}`, (event, fields, options) => {

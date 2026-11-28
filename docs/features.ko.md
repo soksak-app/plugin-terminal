@@ -133,7 +133,7 @@
   - [!] P141-1-2 — exposure port, `createFakeExpose`와 `fakeExpose`(약 320 줄). 계획: core host의 대역이며, page가 답하는 core 계약 사례로 바꾼다(P141의 기대와 같다). Held: core 항목 F1369의 릴리스. 이 항목은 sidecar 계약 사례를 @soksak/plugin-api 계약 폴더에 공개한다. Cause: 이 저장소에는 sidecar 계약 사례의 원본이 없다. Retry when: F1369를 담은 릴리스를 여기서 고정할 때.
   - [~] P141-1-3 — DOM, `createFakeView`, `fakeAttachImage`, `fakeWindow`(약 390 줄). 계획: 실제 입력인 `test/fixtures/view-page.mjs`의 jsdom page로 바꾼다. `test/module.test.mjs`가 실제 `ui/view.js`를 이 page로 이미 읽으며, jsdom은 이미 devDependency다.
     - [~] P141-1-3-1 — 첨부 이미지 fake `createFakeAttachImage`는 `test/terminal.test.mjs`의 top-level 시험 182개에 있다(발생 201회). 시험 그룹별로 나누며 patch마다 Red를 둔다: -1 sidecar 부팅과 session, -2 region 입력과 IME, -3 포인터와 선택, -4 화면과 커서, -5 제목과 폴더, -6 trace. 남은 일: -1부터 -6까지. Waiting for: 없음.
-      - [~] P141-1-3-1-1 — sidecar 부팅과 session: 시험 28개. 부팅, session 열기와 거부, close, open 전 입력, 상태와 오류 event, 재연결과 respawn의 이름 있는 시험이다. 남은 일: patch. Waiting for: 없음.
+      - [~] P141-1-3-1-1 — sidecar 부팅과 session: 시험 28개. 완료: 28개 중 5개를 실제 page로 바꿨다. 부팅 시험(open message, composition 하나), shell 설정 session, program 시작, 인수 거부, shell 설정 없음 거부다. Red: `ui/terminal.js`의 shell 읽기를 기본값으로 바꾸자 `a session opens the shell that the shell setting names`가 실패했다(통과 0, 실패 1). Green: `node --test test/terminal.test.mjs`가 410개 중 410개 통과한다. fixture에 `openTerminal`의 `params`와 `settings` 옵션을 추가했다. 남은 일: 23개 시험. 그중 소유 attach는 `runtime.status.watch`를 읽는데, view fixture가 이 runtime 멤버를 주지 않는다(변환 전에 status 원천이 필요하다). Waiting for: 나머지는 없음, 소유 attach는 status fixture를 기다린다.
       - [ ] P141-1-3-1-2 — region 입력과 IME. Waiting for: P141-1-3-1-1 [o].
       - [ ] P141-1-3-1-3 — 포인터와 선택. Waiting for: P141-1-3-1-2 [o].
       - [ ] P141-1-3-1-4 — 화면과 커서. Waiting for: P141-1-3-1-3 [o].
