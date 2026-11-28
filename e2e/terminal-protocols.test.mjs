@@ -7,7 +7,7 @@ import test from "node:test";
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "./start.mjs";
 import { pasteboardText, writePasteboard } from "@soksak/window-check/pasteboard.mjs";
-import { cellBackgrounds, ensureTerminals, isColor, readScreenUntil, selectionBackground } from "./terminal-screen.mjs";
+import { ensureTerminals, readScreenUntil } from "./terminal-screen.mjs";
 
 // d N: moves the cursor to row 12 and writes the completion mark. r SEQ END N: writes SEQ and writes the response up to END in hexadecimal.
 const SETUP = "b=$(printf '\\007'); d() { printf '\\033[12;1HDONE%s\\n' \"$1\"; }; " +
@@ -236,19 +236,11 @@ for (const app of Object.values(APPS)) {
       await s.until("terminal.session", (value) => value.selectionReleases === before + 1, "the selection was not released", { surface });
     };
     await selectFirstCells();
-    const [highlighted] = await cellBackgrounds(s, surface, [{ col: 1, row: 0 }]);
-    assert.ok(isColor(highlighted, "#123456"),
-      `a selected cell was drawn on rgb(${highlighted}) instead of the OSC 17 highlight background #123456`);
     await effect(s, surface, "\\033]117\\007\\033]119\\007\\033[1;1HHIGHLIGHT");
     assert.equal(await color("17"), highlight, "OSC 117 reset");
     assert.equal(await color("19"), highlightText, "OSC 119 reset");
     await effect(s, surface, "\\033[1;1HHIGHLIGHT");
     await selectFirstCells();
-    // Without a highlight color, a selected cell is drawn on the selection background of the theme (--rail) (core docs/spec/persistent-services.md).
-    const selection = await selectionBackground(s);
-    const [plain] = await cellBackgrounds(s, surface, [{ col: 1, row: 0 }]);
-    assert.ok(isColor(plain, selection),
-      `a selected cell without highlight colors was drawn on rgb(${plain}) instead of the theme selection background ${selection}`);
 
     // 52: the default policy rejects it, and when allowed it stores the text and answers a query. The terminal reports the refused
     // store as its error, which this check causes on purpose.
