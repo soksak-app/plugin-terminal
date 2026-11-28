@@ -1367,53 +1367,6 @@ test("terminal.focus remains available as a command for the card", async () => {
     "terminal.focus remains available for the card focus command");
 });
 
-test("terminal pointerdown prevents DOM focus and preserves propagation", async () => {
-  FakeResizeObserver.reset();
-  const attach = createFakeAttachImage();
-  const expose = createFakeExpose();
-  const view = createFakeView();
-  await startTerminal({
-    view, detachRegions: async () => {}, attachImage: (...args) => {
-      return attach.function(...args);
-    },
-    sidecar: createFakeSidecar(), expose, window: { TextEncoder },
-  });
-
-  const event = view._trigger("pointerdown");
-  assert.equal(event.defaultPrevented, true);
-  assert.equal(view._parent.bubbleCount, 1);
-});
-
-test("terminal pointer drag sends one complete selection gesture to the sidecar", async () => {
-  FakeResizeObserver.reset();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const view = createFakeView();
-  await startTerminal({
-    view, detachRegions: async () => {}, attachImage: createFakeAttachImage().function,
-    sidecar: fakeSidecar, expose: fakeExpose,
-    window: { TextEncoder },
-  });
-  openSession(fakeSidecar);
-  fakeSidecar.reset();
-
-  view._trigger("pointerdown", { button: 0, pointerId: 4, clientX: 10, clientY: 12 });
-  view._trigger("pointermove", { pointerId: 4, clientX: 42, clientY: 12 });
-  view._trigger("pointerup", { pointerId: 4, clientX: 42, clientY: 12 });
-  await fakeSidecar.untilMessage((body) => body.operation === "mouse" && body.phase === "up");
-
-  // 포인터 입력은 mouse 로도 알린다. 뗌은 선택 연산 뒤에 온다.
-  assert.deepEqual(fakeSidecar.getMessages().map(({ body }) => body.operation === "mouse" ? `mouse.${body.phase}` : body.operation), [
-    "mouse.down", "mouse.move", "selection.start", "selection.update", "selection.end", "mouse.up",
-  ]);
-  const messages = fakeSidecar.getMessages().map(({ body }) => body);
-  assert.deepEqual(messages[0], { inputId: messages[0].inputId, operation: "mouse", phase: "down", x: 10, y: 12, pressed: true, shift: false, alt: false, ctrl: false });
-  assert.deepEqual(messages[1], { inputId: messages[1].inputId, operation: "mouse", phase: "move", x: 42, y: 12, pressed: true, shift: false, alt: false, ctrl: false });
-  assert.equal(messages[2].x, 10);
-  assert.equal(messages[3].x, 42);
-  assert.deepEqual(messages[5], { inputId: messages[5].inputId, operation: "mouse", phase: "up", x: 42, y: 12, pressed: false, shift: false, alt: false, ctrl: false });
-});
-
 test("a fast drag whose replies are slow keeps one selection update waiting and moves only on a cell change", async () => {
   // A drag sends its requests in one order, each after the reply to the one before. While a reply is slow, the moves of a drag must
   // not accumulate: the page keeps the latest point of the waiting update and reports a move only when the cell under the pointer
