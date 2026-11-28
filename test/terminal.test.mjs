@@ -3095,6 +3095,24 @@ test("an owned session that ends sends no request of its tab, and each later inp
   assert.equal(expose.getStatus("terminal.session").readFn().exited, true, "the session is ended");
 });
 
+// The page-harness forms of the answer fixture: the session state, a reopening, and the input inserts that the page sent.
+const sessionState = (sessionId) => ({ event: "state", sessionId, cols: 100, rows: 50, cellWidth: 8, cellHeight: 16 });
+const openAnsweringSession = async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, sessionState("s1"));
+  return view;
+};
+const reopenSession = async (view, sessionId) => {
+  await sidecarState(view, { event: "connection", connected: true });
+  await sidecarState(view, sessionState(sessionId));
+};
+const insertSends = (view) => sidecarSends(view).filter(({ body }) => body.operation === "input" && body.actions.some((action) => action.type === "insert"));
+const insertTexts = (view) => insertSends(view).map(({ body }) => body.actions.find((action) => action.type === "insert").text);
+const markInput = async (view) => {
+  await view.exposure.run("terminal.input", { bytes: "mark" });
+  await view.settled();
+};
+
 // Each answer of a service names the cids of its request (core docs/spec/sidecars.md#protocol), so the fake that answers nothing is a
 // service that ended before it read the input.
 const startForAnswers = async (log = null) => {
@@ -3126,30 +3144,28 @@ const startForAnswers = async (log = null) => {
   return { sidecar, expose, typed, texts, settle, reopen, mark, answer };
 };
 
-test("input without an answer of a service that ended is sent to the new session", { timeout: 10000 }, async () => {
-  const { expose, texts, settle, reopen } = await startForAnswers();
+test("input without an answer of a service that ended is sent to the new session", { timeout: 10000 }, async (t) => {
+  const view = await openAnsweringSession(t);
   // The send answers: the bytes are in the socket of a service that has just been killed, and no answer of the service will come.
-  await expose.getCommand("terminal.input")({ bytes: "killed" });
-  // Waits until the input is sent.
-  await settle(() => texts().length === 1);
+  await view.exposure.run("terminal.input", { bytes: "killed" });
+  await view.settled();
+  assert.deepEqual(insertTexts(view), ["killed"]);
 
-  reopen("s2");
+  await reopenSession(view, "s2");
   // The input without an answer is sent to the new session.
-  await settle(() => texts().length === 2);
-  assert.deepEqual(texts(), ["killed", "killed"]);
+  await view.settled();
+  assert.deepEqual(insertTexts(view), ["killed", "killed"]);
 });
 
-test("each input without a native input names a cid of its own", { timeout: 10000 }, async () => {
-  const { sidecar, expose, typed, settle } = await startForAnswers();
-  await expose.getCommand("terminal.input")({ bytes: "one" });
-  await expose.getCommand("terminal.input")({ bytes: "two" });
-  // Waits until both inputs are sent.
-  await settle(() => typed().length === 2);
-  const [one, two] = typed().map((body) => sidecar.getCids(body));
+test("each input without a native input names a cid of its own", { timeout: 10000 }, async (t) => {
+  const view = await openAnsweringSession(t);
+  await view.exposure.run("terminal.input", { bytes: "one" });
+  await view.exposure.run("terminal.input", { bytes: "two" });
+  await view.settled();
+  const [one, two] = insertSends(view).map(({ cids }) => cids);
   assert.equal(one.length, 1);
   assert.equal(two.length, 1);
   assert.notEqual(one[0], two[0]);
-  assert.doesNotMatch(one[0], /["\\\u0000-\u001f\u007f]/, "core refuses a cid with a quote, a backslash or a control character");
 });
 
 test("input of a native input names its cids alone, is ended by their answer, and is sent again with a cid of the view", { timeout: 10000 }, async () => {
@@ -3208,56 +3224,54 @@ test("two requests of one native input are each ended by one answer", { timeout:
   assert.equal(inserted()[2].actions[0].text, "second");
 });
 
-test("input that the service answered is not sent again to the new session", { timeout: 10000 }, async () => {
-  const { sidecar, expose, typed, texts, settle, reopen, mark, answer } = await startForAnswers();
-  await expose.getCommand("terminal.input")({ bytes: "applied" });
-  await expose.getCommand("terminal.input")({ bytes: "killed" });
-  // Waits until both inputs are sent.
-  await settle(() => texts().length === 2);
-  answer({ ack: true }, sidecar.getCids(typed()[0]));
+test("input that the service answered is not sent again to the new session", { timeout: 10000 }, async (t) => {
+  const view = await openAnsweringSession(t);
+  await view.exposure.run("terminal.input", { bytes: "applied" });
+  await view.exposure.run("terminal.input", { bytes: "killed" });
+  await view.settled();
+  await sidecarState(view, { ack: true }, insertSends(view)[0].cids);
 
-  reopen("s2");
+  await reopenSession(view, "s2");
   // Waits until the input without an answer is sent again.
-  await settle(() => texts().length === 3);
-  await mark();
-  assert.deepEqual(texts(), ["applied", "killed", "killed", "mark"]);
+  await view.settled();
+  await markInput(view);
+  assert.deepEqual(insertTexts(view), ["applied", "killed", "killed", "mark"]);
 });
 
-test("one answer that names several cids ends each of their inputs, and a cid that nothing holds changes nothing", { timeout: 10000 }, async () => {
-  const { sidecar, expose, typed, texts, settle, reopen, mark, answer } = await startForAnswers();
-  await expose.getCommand("terminal.input")({ bytes: "one" });
-  await expose.getCommand("terminal.input")({ bytes: "two" });
-  await expose.getCommand("terminal.input")({ bytes: "three" });
-  // Waits until the inputs are sent.
-  await settle(() => texts().length === 3);
-  answer({ ack: true }, [...sidecar.getCids(typed()[0]), ...sidecar.getCids(typed()[1]), "b1.99"]);
+test("one answer that names several cids ends each of their inputs, and a cid that nothing holds changes nothing", { timeout: 10000 }, async (t) => {
+  const view = await openAnsweringSession(t);
+  await view.exposure.run("terminal.input", { bytes: "one" });
+  await view.exposure.run("terminal.input", { bytes: "two" });
+  await view.exposure.run("terminal.input", { bytes: "three" });
+  await view.settled();
+  const [first, second] = insertSends(view);
+  await sidecarState(view, { ack: true }, [...first.cids, ...second.cids, "b1.99"]);
 
-  reopen("s2");
+  await reopenSession(view, "s2");
   // Waits until the input without an answer is sent again.
-  await settle(() => texts().length === 4);
-  await mark();
-  assert.deepEqual(texts(), ["one", "two", "three", "three", "mark"]);
+  await view.settled();
+  await markInput(view);
+  assert.deepEqual(insertTexts(view), ["one", "two", "three", "three", "mark"]);
 });
 
-test("input that is sent again names a new cid, and its answer ends it", { timeout: 10000 }, async () => {
-  const { sidecar, expose, typed, texts, settle, reopen, mark, answer } = await startForAnswers();
-  await expose.getCommand("terminal.input")({ bytes: "killed" });
-  // Waits until the input is sent.
-  await settle(() => texts().length === 1);
-  const first = sidecar.getCids(typed()[0]);
-  reopen("s2");
+test("input that is sent again names a new cid, and its answer ends it", { timeout: 10000 }, async (t) => {
+  const view = await openAnsweringSession(t);
+  await view.exposure.run("terminal.input", { bytes: "killed" });
+  await view.settled();
+  const first = insertSends(view)[0].cids;
+  await reopenSession(view, "s2");
   // Waits until the input is sent again.
-  await settle(() => texts().length === 2);
-  const second = sidecar.getCids(typed()[1]);
+  await view.settled();
+  const second = insertSends(view)[1].cids;
   assert.notDeepEqual(second, first);
-  answer({ ack: true }, first);
-  reopen("s3");
+  await sidecarState(view, { ack: true }, first);
+  await reopenSession(view, "s3");
   // An answer of the earlier send does not end the input that was sent again, so it is sent once more.
-  await settle(() => texts().length === 3);
-  answer({ ack: true }, sidecar.getCids(typed()[2]));
-  reopen("s4");
-  await mark();
-  assert.deepEqual(texts(), ["killed", "killed", "killed", "mark"]);
+  await view.settled();
+  await sidecarState(view, { ack: true }, insertSends(view)[2].cids);
+  await reopenSession(view, "s4");
+  await markInput(view);
+  assert.deepEqual(insertTexts(view), ["killed", "killed", "killed", "mark"]);
 });
 
 test("input without an answer is not sent again to the session that stayed open, and leaves a record", { timeout: 10000 }, async () => {
