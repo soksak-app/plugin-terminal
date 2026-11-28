@@ -88,10 +88,15 @@ test("no workflow names the plugin API of core (P144)", { timeout: 1000 }, () =>
 });
 
 // The checks are the commands of the kit releases and check-manifest, which reads the manifest with the readers of the plugin API
-// release that package.json pins (P157); no check reads a core checkout or another tool of core.
+// release that package.json pins (P157); no check reads a core checkout or another tool of core. The target create-dev-links is an
+// installation step that links a developer's core checkout (core docs/operations/install.md#local-development-links), and CI does
+// not run it, so its recipe is not a check and is left out of the scan.
+const withoutDevLinkRecipe = (makefile) => makefile.replace(/^create-dev-links:\n(?:\t.*\n)+/m, "");
 test("the checks come from the kit releases and the manifest check of the pinned plugin API release", { timeout: 1000 }, () => {
   for (const file of ["Makefile", ".githooks/commit-msg", ".githooks/pre-commit"]) {
-    assert.doesNotMatch(readFileSync(path.join(ROOT, file), "utf8"), /CORE_PLUGIN_API_DIR|soksak-exposure|soksak-engines|soksak-view-check|view-check|node_modules\/@soksak|check-test-cases/,
+    let text = readFileSync(path.join(ROOT, file), "utf8");
+    if (file === "Makefile") text = withoutDevLinkRecipe(text);
+    assert.doesNotMatch(text, /CORE_PLUGIN_API_DIR|soksak-exposure|soksak-engines|soksak-view-check|view-check|node_modules\/@soksak|check-test-cases/,
       `${file} must run only the commands of the kit releases and the manifest check`);
   }
 });
