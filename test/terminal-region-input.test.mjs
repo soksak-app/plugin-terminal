@@ -273,3 +273,39 @@ test("clearing a native preedit cancels it without writing the uncommitted text 
   assert.equal((await view.exposure.read("terminal.compose")).text, "", "the cancelled preedit must clear");
   assert.deepEqual(insertTexts(view, before), [], "a cleared marked string is not committed input");
 });
+
+test("an input method's edited syllables reach the PTY once and in order before Enter", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  // The region reports each callback as its own scope; the committed actions keep their order.
+  const send = (actions, preedit) => regionInput(view, inputEvent(actions, preedit));
+  await send([inputInsert("d")], inputPreedit());
+  await send([inputInsert("d")], inputPreedit());
+  await send([inputInsert("d")], inputPreedit());
+  for (const text of ["ㅎ", "하", "한"]) await send([], inputPreedit(text));
+  await send([inputInsert("한")], inputPreedit());
+  for (const text of ["ㄱ", "그", "글"]) await send([], inputPreedit(text));
+  await send([inputInsert("글")], inputPreedit());
+  await send([], inputPreedit(" "));
+  await send([inputInsert(" ")], inputPreedit());
+  await send([inputKey("Enter")], inputPreedit());
+  const written = inputs(view, before).flatMap(({ actions }) => actions.map((action) => (action.type === "insert" ? action.text : `<${action.key}>`)));
+  assert.deepEqual(written, ["d", "d", "d", "한", "글", " ", "<Enter>"], "only committed text reaches the PTY, once and in order, before the Enter key");
+  assert.equal((await view.exposure.read("terminal.compose")).text, "", "no preedit remains after the commit");
+});
+
+test("a partial native insert carries its remaining preedit snapshot", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([], inputPreedit("ㅏㅏ"), { cids: ["ime.1"] }));
+  await regionInput(view, inputEvent([inputInsert("ㅏ")], inputPreedit("ㅏ"), { cids: ["ime.2"] }));
+  assert.equal((await view.exposure.read("terminal.compose")).text, "ㅏ", "the resulting snapshot contains only the remaining preedit");
+  assert.deepEqual(inputs(view, before).map(({ actions, preedit }) => [actions[0]?.text ?? null, preedit.text]),
+    [[null, "ㅏㅏ"], ["ㅏ", "ㅏ"]], "the transaction carries its final snapshot with committed actions");
+  await regionInput(view, inputEvent([], inputPreedit(), { cids: ["ime.3"] }));
+  assert.equal((await view.exposure.read("terminal.compose")).text, "", "an empty compose clears the preedit after the committed prefix is sent");
+  assert.deepEqual(inputs(view, before).map(({ preedit }) => preedit.text), ["ㅏㅏ", "ㅏ", ""],
+    "the next native compose clear remains a distinct valid update");
+});
