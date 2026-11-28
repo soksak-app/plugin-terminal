@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { settingItems } from "./fixtures/settings-items.mjs";
 
 // The submit guidance sentence is copied from core, because this plugin cannot read core. Core checks the same sentence
 // in its usage texts; the command name replaces the leading phrase here.
@@ -76,8 +77,8 @@ test("terminal.screen.scroll.read states the read mode Program scroll and declar
   assert.deepEqual(params(scroll), { by: { type: "integer" } });
   // The schema form of a manifest has no required list and no bounds, so the description states them.
   assert.match(scroll.description, /by is required, an integer from -1000 to 1000 other than 0/, scroll.description);
-  const quiet = manifest.settings.scrollReadQuiet;
-  assert.deepEqual({ type: quiet.type, default: quiet.default, minimum: quiet.minimum, maximum: quiet.maximum },
-    { type: "integer", default: 6, minimum: 1, maximum: 120 });
+  const quiet = settingItems(manifest.settings).get("scrollReadQuiet");
+  assert.deepEqual({ component: quiet.component, default: quiet.default, min: quiet.min, max: quiet.max },
+    { component: "Number", default: 6, min: 1, max: 120 });
   assert.match(command("terminal.screen.rows").description, /terminal\.screen\.scroll\.read/);
 });

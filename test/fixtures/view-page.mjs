@@ -7,6 +7,7 @@ import { JSDOM } from "jsdom";
 import { arrangeBridges } from "./plugin-api/view.mjs";
 import { exposures } from "./plugin-api/index.mjs";
 import { observeViewDocumentFrames } from "./plugin-api/diagnostic-view-frames.mjs";
+import { settingDefaults } from "./settings-items.mjs";
 
 const manifest = JSON.parse(readFileSync(new URL("../../plugin.json", import.meta.url), "utf8"));
 const diagnostics = JSON.parse(readFileSync(new URL("../../diagnostics.json", import.meta.url), "utf8"));
@@ -30,7 +31,7 @@ const THEME = { scheme: "dark", tokens: { "--card": "#ffffff", "--fg": "#252735"
 
 /** The settings of the plugin with their defaults, and the shell of the session. */
 const settingsValues = (overrides = {}) => ({
-  ...Object.fromEntries(Object.entries(manifest.settings).map(([key, { default: value }]) => [key, value])),
+  ...settingDefaults(manifest.settings),
   shell: "/bin/sh",
   ...overrides,
 });

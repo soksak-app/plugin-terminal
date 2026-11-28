@@ -1730,7 +1730,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // The one-time handles of the environment that the program of this tab receives (docs/spec/session-environment.md). The handles
   // leave the memory of the page when the surface closes or the page unloads.
   const sessionHandles = createSessionHandles({ onExpire: () => runtime.log.info("session.handle.expired", {}) });
-  clearOnPageEnd(sessionHandles, { closing, page: view.ownerDocument.defaultView });
+  clearOnPageEnd(sessionHandles, { closing, page: window });
   const launch = launchOf(tab.params);
   // A tab whose start parameters name an owned session shows that session and opens none of its own (docs/spec/owned-sessions.md#tab-attachment).
   const ownedSession = tab.params?.session ?? null;
