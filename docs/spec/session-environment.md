@@ -3,42 +3,52 @@
 [한국어](session-environment.ko.md)
 
 A terminal tab can start its program with variables whose values the caller does not put in the tab start parameters. The caller
-stages the variables under a one-time handle, and the tab names the handle in its start parameters. The values reach the program
-only as the environment of its process, in the open request to the vt sidecar ([vt-core open](https://github.com/soksak-app/vt/blob/main/docs/spec/vt-core.md)).
+stages the variables on the page of the tab with the declared command `terminal.session.stage`, which returns a handle, and starts
+the session on the same page with `terminal.session.start {handle}`, which redeems the handle. The values reach the program only as
+the environment of its process, in the open request to the vt sidecar ([vt-core open](https://github.com/soksak-app/vt/blob/main/docs/spec/vt-core.md)).
+
+## Deferred start
+
+- A tab whose start parameters take `deferred: true` opens no session when its page loads. Its session opens only with
+  `terminal.session.start`. Without `deferred`, the start parameters open the session at page load, and no variables reach it.
+  Reason: a session opened at page load starts its program before the caller can stage variables.
+- `terminal.session.start` on a tab without `deferred` is refused with `session is not deferred`. A second start on a tab is refused
+  with `session already started`, and no session opens.
 
 ## Handle
 
-- The start parameters of a tab take `handle`, a string of 32 lowercase hexadecimal characters, beside `program`, `args` and `role`.
-  A handle without `program` is refused with `handle requires program`, and a malformed handle with `launch handle must be 32 lowercase hexadecimal characters`.
-- A handle is 128 random bits from `crypto.getRandomValues`. It identifies nothing outside the page that staged it.
-- The page redeems a handle once: the redeem removes the staged variables from the store before it returns them. A handle that is
-  unknown, used, or expired refuses the open with `session handle is not staged`, and no session opens.
+- A handle is 128 random bits from `crypto.getRandomValues`, written as 32 lowercase hexadecimal characters. It identifies nothing
+  outside the page that staged it: a handle is valid only on the page of the tab that staged it.
+- `terminal.session.stage {variables: [{name, value}]}` keeps the variables in the memory of the page and returns `{handle}`. The
+  `variables` parameter is declared with `"secret": true`, so the command runtime records the variables only as the secret mark
+  ([command parameters](https://github.com/soksak-app/core/blob/main/docs/spec/exposure.md#command-parameters)). A variable that is not
+  an object with the text members `name` and `value` is refused, and so is a `name` that is empty or contains `=` or NUL, and a `value`
+  that contains NUL. A refusal names the index and the member, never the value.
+- `terminal.session.start {handle}` redeems the handle once: it removes the staged variables from the store before it opens the session
+  with them. A handle that is unknown, used, expired, or staged on another page is refused with `session handle is not staged`, and
+  no session opens.
 - The page keeps the redeemed variables in its memory for the life of the tab, so that a reconnect of the sidecar opens the program
-  with the same variables. They are never written to a layout, a status value, or a log record, and they leave the memory when the
-  surface closes or the page unloads.
+  with the same variables. They are never written to a layout, a status value, a log record, or the start parameters, and they leave
+  the memory when the surface closes or the page unloads.
 
 ## Lifetime
 
 - An unredeemed handle expires 60 seconds after it is staged. No event source reports a staged handle that is never redeemed, so
   the expiry is a timer. When it fires, the page removes the handle and writes the log record `session.handle.expired` with no
   handle or value.
-- The surface closing (its `closing` signal) and the page unload (`pagehide`) clear every staged handle and cancel its expiry.
+- The surface closing (its `closing` signal) and the page unload (`pagehide`) clear every staged handle, cancel its expiry, and
+  clear the redeemed variables.
 
 ## Open request
 
-- With a redeemed handle, the open request to the vt sidecar carries `env`, an array of `{name, value}` objects, beside `program` and `args`.
+- A start with a handle sends the open request to the vt sidecar with `env`, an array of `{name, value}` objects, beside `program` and `args`.
 - The log record `session.open` carries the program, the arguments, the directory, and the count of the variables in `environment`.
   It never carries a value.
-- A name is a non-empty text without `=` or NUL, and a value is a text without NUL. A refusal names the index and the member, never the value.
-
-## Staging
-
-- A declared command of the terminal plugin stages the variables: `{variables: [{name, value}]}` returns `{handle}`.
-  The command is declared with its `variables` parameter as a secret value, so the command runtime never records the values
-  ([command parameters](https://github.com/soksak-app/core/blob/main/docs/spec/exposure.md#command-parameters)). The stage command is not declared yet.
 
 ## Changed files
 
 - `ui/session-handles.js`: the store of staged handles, the expiry, and the page-end clearing.
-- `ui/agent-role.js`: the `handle` member of the launch parameters.
-- `ui/terminal.js`: the redeem at session start, the `env` of the open target, and the log record without values.
+- `ui/agent-role.js`: the start parameters `program`, `args`, `role` and `deferred`; the `handle` start parameter is removed.
+- `ui/terminal.js`: the deferred start, the commands `terminal.session.stage` and `terminal.session.start`, the `env` of the open target,
+  and the log record without values.
+- `plugin.json`: the commands `terminal.session.stage` and `terminal.session.start`, and the start parameter `deferred`.
