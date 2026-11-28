@@ -496,3 +496,49 @@ test("the region reports an unknown action as an input error", { timeout: 20000 
   assert.match(errorMessages(view).at(-1) ?? "", /unknown native action: print/);
   assert.deepEqual(sessionSends(view).slice(before), [], "an unknown action sends nothing");
 });
+
+// The sends of the region input in the session: the input sends that carry an action other than the focus of the region.
+const regionInputSends = (view, from = 0) => sidecarSends(view).slice(from).filter(({ body }) => body.operation === "input" && body.actions.some(({ type }) => type !== "focus"));
+
+test("the input of a region event reaches the sidecar with the cids of that event", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sidecarSends(view).length;
+  await regionInput(view, inputEvent([inputKey("Enter")], inputPreedit(), { cids: ["b1.7"] }));
+  await regionInput(view, inputEvent([inputInsert("x")], inputPreedit(), { cids: ["b1.8"] }));
+  await regionInput(view, inputEvent([inputKey("Tab")], inputPreedit(), { cids: ["b1.9"] }));
+  assert.deepEqual(regionInputSends(view, before).map(({ cids }) => cids), [["b1.7"], ["b1.8"], ["b1.9"]]);
+});
+
+test("the inputs that waited for the session keep their cids when they are sent", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  // The inputs wait for the session, so their handling is awaited after the state.
+  const waiting = [
+    view.composition.input(inputEvent([inputKey("Enter")], inputPreedit(), { cids: ["b1.7"] })),
+    view.composition.input(inputEvent([inputInsert("x")], inputPreedit(), { cids: ["b1.8"] })),
+  ];
+  await view.settled();
+  assert.deepEqual(regionInputSends(view), [], "the inputs are not sent before the session opens");
+  await sidecarState(view, OPEN_STATE);
+  await Promise.all(waiting);
+  assert.deepEqual(regionInputSends(view).map(({ cids }) => cids), [["b1.7"], ["b1.8"]]);
+});
+
+test("cids that are no list of identifiers are an observable input error", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sidecarSends(view).length;
+  await regionInput(view, { ...inputEvent([inputInsert("x")]), cids: "b1.7" });
+  assert.match(errorMessages(view).at(-1) ?? "", /cids/, "the malformed cids are reported");
+  assert.deepEqual(regionInputSends(view, before), [], "the malformed input is not sent");
+});
+
+test("the events input and send carry the cids of their input", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  await regionInput(view, inputEvent([inputKey("Enter")], inputPreedit(), { cids: ["b1.7"] }));
+  const input = view.events.find(({ event, fields }) => event === "input" && fields.kind === "input" && !fields.actions.every(({ type }) => type === "focus"));
+  assert.deepEqual(input?.cids, ["b1.7"], "the input event did not carry the cids");
+  const send = view.events.find(({ event, fields }) => event === "send" && fields.body?.operation === "input" && fields.body.actions.some(({ type }) => type !== "focus"));
+  assert.deepEqual(send?.cids, ["b1.7"], "the send event did not carry the cids");
+});

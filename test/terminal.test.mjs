@@ -4834,61 +4834,6 @@ test("the session gate, the session open, the refused input, the shown error and
   assert.equal(of("close").length, 1);
 });
 
-test("the input of a region event reaches the sidecar with the cids of that event", async () => {
-  const attach = createFakeAttachImage();
-  const sidecar = createFakeSidecar();
-  const sent = [];
-  const send = sidecar.send;
-  sidecar.send = (id, body, cids) => { sent.push({ body, cids }); return send(id, body, cids); };
-  let region;
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: { TextEncoder },
-  });
-  openSession(sidecar);
-  region._trigger("input", inputEvent([inputKey("Enter")], inputPreedit(), { cids: ["b1.7"] }));
-  region._trigger("input", inputEvent([inputInsert("x")], inputPreedit(), { cids: ["b1.8"] }));
-  region._trigger("input", inputEvent([inputKey("Tab")], inputPreedit(), { cids: ["b1.9"] }));
-  await sidecar.until(() => sent.filter(({ body }) => carriesInput(body)).length >= 3);
-  const inputs = sent.filter(({ body }) => carriesInput(body));
-  assert.deepEqual(inputs.map(({ cids }) => cids), [["b1.7"], ["b1.8"], ["b1.9"]]);
-});
-
-test("the inputs that waited for the session keep their cids when they are sent", async () => {
-  const attach = createFakeAttachImage();
-  const sidecar = createFakeSidecar();
-  const sent = [];
-  const send = sidecar.send;
-  sidecar.send = (id, body, cids) => { sent.push({ body, cids }); return send(id, body, cids); };
-  let region;
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: { TextEncoder },
-  });
-  region._trigger("input", inputEvent([inputKey("Enter")], inputPreedit(), { cids: ["b1.7"] }));
-  region._trigger("input", inputEvent([inputInsert("x")], inputPreedit(), { cids: ["b1.8"] }));
-  // The page queues an input in the call of its event while the session is not open.
-  assert.deepEqual(sent.filter(({ body }) => body.operation === "input"), []);
-  openSession(sidecar);
-  await sidecar.until(() => sent.filter(({ body }) => carriesInput(body)).length >= 2);
-  assert.deepEqual(sent.filter(({ body }) => carriesInput(body)).map(({ cids }) => cids), [["b1.7"], ["b1.8"]]);
-});
-
-test("cids that are no list of identifiers are an observable input error", async () => {
-  const attach = createFakeAttachImage();
-  const sidecar = createFakeSidecar();
-  const expose = createFakeExpose();
-  let region;
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar, expose,
-    window: { TextEncoder },
-  });
-  openSession(sidecar);
-  region._trigger("input", { ...inputEvent([inputInsert("x")]), cids: "b1.7" });
-  assert.match(expose.getStatus("terminal.session").readFn().error, /cids/);
-  assert.equal(sidecar.getMessages().filter(({ body }) => body.operation === "input").length, 0);
-});
-
 test("a failed reconnection reports the reason and keeps input queued", async () => {
   const attach = createFakeAttachImage();
   const sidecar = createFakeSidecar();
@@ -4975,24 +4920,6 @@ test("the high-rate events pass their fields as a builder so that a closed level
     assert.ok(lines.some(([event]) => event === name), `${name} was not stored`);
     assert.ok(lines.builders.has(name), `${name} was not passed as a builder`);
   }
-});
-
-test("the events input and send carry the cids of their input", async () => {
-  const attach = createFakeAttachImage();
-  const sidecar = createFakeSidecar();
-  const lines = [];
-  let region;
-  await startTerminal({
-    view: createFakeView(), detachRegions: async () => {}, attachImage: (...args) => (region = attach.function(...args)), sidecar,
-    expose: createFakeExpose(), window: { TextEncoder }, runtime: { log: recorder(lines) },
-  });
-  openSession(sidecar);
-  region._trigger("input", inputEvent([inputKey("Enter")], inputPreedit(), { cids: ["b1.7"] }));
-  await lines.until(() => lines.some(([event, fields]) => event === "send" && carriesInput(fields.body)));
-  const input = lines.find(([event, fields]) => event === "input" && fields.kind === "input" && !onlyFocus(fields.actions));
-  assert.deepEqual(input?.[3], ["b1.7"], "the input event did not carry the cids");
-  const send = lines.find(([event, fields]) => event === "send" && carriesInput(fields.body));
-  assert.deepEqual(send?.[3], ["b1.7"], "the send event did not carry the cids");
 });
 
 
