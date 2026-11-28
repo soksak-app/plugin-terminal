@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P141: 끌기 가장자리와 클릭 시험을 `test/terminal-pointer-selection.test.mjs`에서 실제 view page로 돌린다. 포인터 capture와 hasPointerCapture 같은 browser 입력은 한 helper에서 흉내낸다. `test/terminal.test.mjs`의 가짜 view와 가짜 sidecar 시험은 지운다. Red: page의 overflow를 0으로 하면 8개 중 3개가 실패한다. Green: 8개 모두 통과한다.
 - P246: package.json의 repository 필드는 registry가 요구하는 https://github.com/soksak-app/plugin-terminal 형식이다.
 - P245: `make create-dev-links`는 `@soksak/plugin-api`를 core의 개발 사본에 연결해서, 로컬 batch의 `make check`와 `make pack`이 현재 plugin 계약을 읽는다. `events.json`은 page가 내보내지만 catalog에 없던 `plugin.terminal.session.ended`를 선언한다.
 - P136: `terminal.session`은 테마의 선택 색 token인 `selectionColor`를 선언한다. 이 값은 page가 theme 연산과 함께 보낸다. Red: 재연결 시험이 없는 field에서 실패했다. Green: `test/terminal.test.mjs`와 `test/manifest.test.mjs`가 386 of 386 통과한다.

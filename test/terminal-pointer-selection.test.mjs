@@ -13,6 +13,8 @@ function browserPointerInputs(view) {
   element.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600, x: 0, y: 0 });
   element.setPointerCapture = (pointerId) => { captures.push(pointerId); };
   element.releasePointerCapture = () => {};
+  // The pointer trace asks whether the element holds a capture; a capture is held from its setPointerCapture until the pointer is released.
+  element.hasPointerCapture = (pointerId) => captures.includes(pointerId);
   return captures;
 }
 
@@ -109,4 +111,90 @@ test("the trace records each wheel gesture with its deltas, the cell height and 
     [{ deltaY: 10, deltaMode: 0, cellHeight: 16, lines: 0, carry: -0.625 }, "debug"],
     [{ deltaY: -48, deltaMode: 0, cellHeight: 16, lines: 2, carry: 0.375 }, "debug"],
   ]);
+});
+
+// The selection sends of the session since the given send, as the operation with its position and overflow.
+const selectionSends = (view, from) => sidecarSends(view).slice(from).map(({ body }) => body).filter(({ operation }) => operation.startsWith("selection."))
+  .map(({ operation, x, y, overflow }) => (overflow === undefined ? { operation, x, y } : { operation, x, y, overflow }))
+  .map((send) => Object.fromEntries(Object.entries(send).filter(([, value]) => value !== undefined)));
+
+// A drag that leaves the view selects to the nearest point of the view. The view is 800 by 600 pixels, so a point outside it is clamped to
+// the edge, and the overflow is the vertical distance from that point to the pointer.
+test("a drag that leaves the view selects to the nearest edge point", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  browserPointerInputs(view);
+  const before = sidecarSends(view).length;
+  pointer(view, "pointerdown", { button: 0, pointerId: 9, clientX: 44, clientY: 20 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: -30, clientY: 20 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: 900, clientY: 700 });
+  pointer(view, "pointerup", { pointerId: 9, clientX: -30, clientY: -5 });
+  await view.settled();
+  assert.deepEqual(selectionSends(view, before), [
+    { operation: "selection.start", x: 44, y: 20 },
+    { operation: "selection.update", x: 0, y: 20, overflow: 0 },
+    { operation: "selection.update", x: 799, y: 599, overflow: 101 },
+    { operation: "selection.end" },
+  ]);
+  assert.equal(view.events.filter(({ level }) => level === "error").length, 0, "the drag records no error");
+});
+
+// A drag past the top or the bottom edge sends its overflow, and each move outside the view is its own update. The sidecar scrolls the
+// history by the rows of the overflow of each update, so a move outside the view is not merged into the waiting update.
+test("a drag past the top or the bottom edge sends its overflow, and each move outside the view is its own update", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  browserPointerInputs(view);
+  const before = sidecarSends(view).length;
+  pointer(view, "pointerdown", { button: 0, pointerId: 9, clientX: 44, clientY: 20 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: 44, clientY: -10 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: 44, clientY: -30 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: 44, clientY: 40 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: 44, clientY: 50 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: 44, clientY: 620 });
+  pointer(view, "pointerup", { pointerId: 9, clientX: 44, clientY: 620 });
+  await view.settled();
+  assert.deepEqual(selectionSends(view, before), [
+    { operation: "selection.start", x: 44, y: 20 },
+    { operation: "selection.update", x: 44, y: 0, overflow: -10 },
+    { operation: "selection.update", x: 44, y: 0, overflow: -30 },
+    { operation: "selection.update", x: 44, y: 50, overflow: 0 },
+    { operation: "selection.update", x: 44, y: 599, overflow: 21 },
+    { operation: "selection.end" },
+  ]);
+  // The program receives the nearest point: a mouse operation carries no overflow.
+  const mouse = sidecarSends(view).slice(before).map(({ body }) => body).filter(({ operation }) => operation === "mouse");
+  assert.ok(mouse.every((body) => !Object.hasOwn(body, "overflow")), JSON.stringify(mouse));
+  assert.deepEqual(mouse.map((body) => [body.phase, body.y]), [["down", 20], ["move", 0], ["move", 40], ["move", 50], ["move", 599], ["up", 599]]);
+});
+
+// The nearest point of a move above a press on the top row is the pressed point; the overflow still makes it a movement.
+test("a drag that leaves the view at its pressed point starts the selection with its overflow", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  browserPointerInputs(view);
+  const before = sidecarSends(view).length;
+  pointer(view, "pointerdown", { button: 0, pointerId: 9, clientX: 44, clientY: 0 });
+  pointer(view, "pointermove", { pointerId: 9, clientX: 44, clientY: -8 });
+  pointer(view, "pointerup", { pointerId: 9, clientX: 44, clientY: -8 });
+  await view.settled();
+  assert.deepEqual(selectionSends(view, before), [
+    { operation: "selection.start", x: 44, y: 0 },
+    { operation: "selection.update", x: 44, y: 0, overflow: -8 },
+    { operation: "selection.end" },
+  ]);
+});
+
+// A click that does not move ends an empty selection at the pressed cell, which clears the previous selection (docs/spec/terminal-runtime.md).
+test("a terminal click clears the selection with an empty selection at the pressed cell", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  browserPointerInputs(view);
+  const before = sidecarSends(view).length;
+  pointer(view, "pointerdown", { button: 0, pointerId: 8, clientX: 10, clientY: 12 });
+  pointer(view, "pointerup", { pointerId: 8, clientX: 10, clientY: 12 });
+  await view.settled();
+  const sends = selectionSends(view, before);
+  assert.deepEqual(sends.map(({ operation }) => operation), ["selection.start", "selection.end"], "a click must end an empty selection so that the previous selection is cleared");
+  assert.equal(sends[0].x, 10);
 });
