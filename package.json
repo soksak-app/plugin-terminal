@@ -8,7 +8,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/soksak-app/plugin-terminal.git"
+    "url": "https://github.com/soksak-app/plugin-terminal"
   },
   "engines": {
     "soksak": "^0.0.51"
