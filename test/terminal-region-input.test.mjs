@@ -222,3 +222,54 @@ test("native input reports callback errors when its VT request fails", { timeout
   assert.ok(messages.includes("terminal input failed: native callback failed"), JSON.stringify(messages));
   assert.equal(inputs(view, before).length, 1, "the failed transaction is sent once and its failure is not reported as delivered");
 });
+
+// The native insert actions of the session sends after the first `from` sends, in order.
+const insertTexts = (view, from) => inputs(view, from).flatMap(({ actions }) => actions.filter(({ type }) => type === "insert").map(({ text }) => text));
+
+test("compose events are sent with ranges and published as preedit state", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  assert.deepEqual(await view.exposure.read("terminal.compose"), {
+    text: "", markedRange: null, selectedRange: null, replacementRange: null, attributed: false,
+  });
+  const expectedCompose = inputPreedit("한글", {
+    markedRange: { location: 0, length: 2 }, selectedRange: { location: 2, length: 0 },
+    replacementRange: { location: 0, length: 1 }, attributed: true,
+  });
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([], expectedCompose));
+  assert.deepEqual(await view.exposure.read("terminal.compose"), expectedCompose);
+  assert.deepEqual(inputs(view, before), [{ operation: "input", actions: [], preedit: expectedCompose }]);
+});
+
+test("native insert callbacks preserve compatibility jamo instead of discarding by Unicode range", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([inputInsert("ㅎ")]));
+  await regionInput(view, inputEvent([inputInsert("ㄴ")]));
+  assert.deepEqual(insertTexts(view, before), ["ㅎ", "ㄴ"],
+    "every native insert must be preserved exactly unless the native input client identifies it as preedit");
+});
+
+test("a cleared Korean preedit commits insertText and keeps later typing live", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([], inputPreedit("한", { attributed: true })));
+  await regionInput(view, inputEvent([inputInsert("한")], inputPreedit("한", { attributed: true })));
+  await regionInput(view, inputEvent([], inputPreedit()));
+  await regionInput(view, inputEvent([inputInsert("글")]));
+  assert.deepEqual(insertTexts(view, before), ["한", "글"], "the committed syllable and following character must reach the PTY");
+  assert.equal((await view.exposure.read("terminal.compose")).text, "", "insertText must end the stale preedit");
+});
+
+test("clearing a native preedit cancels it without writing the uncommitted text to the PTY", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionInput(view, inputEvent([], inputPreedit("한글", { attributed: true })));
+  await regionInput(view, inputEvent([], inputPreedit()));
+  assert.equal((await view.exposure.read("terminal.compose")).text, "", "the cancelled preedit must clear");
+  assert.deepEqual(insertTexts(view, before), [], "a cleared marked string is not committed input");
+});

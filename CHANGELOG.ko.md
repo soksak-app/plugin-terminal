@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P141-1-3-1-2: compose 시험(범위를 가진 compose 사건, 호환 자모, 지워진 한글 preedit, 지워진 native preedit)을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. Red: `ui/terminal.js`에서 native compose 상태 적용을 멈추면 이 시험과 앞의 native 시험 4개가 실패한다(4 fail, 12 pass). Green: region 시험 파일이 16 of 16 통과하고, terminal과 region 시험 파일은 합쳐서 410 of 410 통과한다.
 - P141-1-3-1-2: native input transaction 시험(확정 action과 최종 preedit, 변경 전 검증, 요청 뒤의 순서대로 된 오류, VT 요청이 실패할 때의 callback 오류)을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. 실패하는 요청 시험의 VT 전송은 page fixture의 sidecar 옵션이 거절한다. Red: `ui/terminal.js`에서 native callback 오류 보고를 지우면 시험 4개 중 2개가 실패한다(2 fail). Green: region 시험 파일이 12 of 12 통과하고, terminal과 region 시험 파일은 합쳐서 410 of 410 통과한다.
 - P141-1-3-1-2: native insert 시험(확정 바이트와 결과 preedit, snapshot 없음, 같은 턴의 Backspace, 빈 snapshot과 같은 snapshot)을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. Red: `ui/terminal.js`의 input 전송이 preedit을 비우면 native insert 시험 4개 중 3개가 실패한다(파일 결과 5 pass, 3 fail). Green: region 시험 파일이 8 of 8 통과하고, terminal과 region 시험 파일은 합쳐서 410 of 410 통과한다.
 - P173: pin한 core 0.0.51이 F982를 담아, main의 check가 `terminal.activity`의 `activity: true`를 읽는다(P167). manifest check와 manifest test가 통과한다.
