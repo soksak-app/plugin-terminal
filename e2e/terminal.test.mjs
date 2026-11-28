@@ -478,6 +478,30 @@ for (const app of Object.values(APPS)) {
     assert.equal(track.width, 0, `the scrollbar is shown without history: ${JSON.stringify({ track, scrollback: session.scrollback })}`);
   });
 
+  // P163: the alternate screen holds no scrollback and shows no scrollbar, and the primary track returns with the history.
+  test(`${app.name}: the alternate screen shows no scrollbar and the primary track returns with its history`, async (t) => {
+    const s = await open(t, app);
+    await fresh(s);
+    s.cleanup(() => closeTerminalTabs(s));
+    const [terminal] = await ensureTerminals(s, 1);
+    const surface = terminal.surface;
+    await s.run("terminal.input", { bytes: "i=0; while [ $i -lt 60 ]; do echo row$i; i=$((i+1)); done\r" }, surface);
+    await s.until("terminal.session", (session) => session.scrollback?.history > 0, "the rows did not exceed the screen", { surface });
+    const primary = await s.rect("terminal.scrollbar", undefined, surface);
+    assert.ok(primary.width > 0, `the primary screen with history shows no scrollbar: ${JSON.stringify(primary)}`);
+    // less holds the alternate screen. Its exit is the key q, sent in the cleanup as well when the check fails before it.
+    s.cleanup(() => s.run("terminal.input", { bytes: "q" }, surface));
+    await s.run("terminal.input", { bytes: "i=0; while [ $i -lt 200 ]; do printf 'ITEM%03d\\n' $i; i=$((i+1)); done | less\r" }, surface);
+    await readScreenUntil(s, surface, (lines) => lines[0] === "ITEM000", "less did not show the first item");
+    const alternate = await s.rect("terminal.scrollbar", undefined, surface);
+    assert.equal(alternate.width, 0, `the alternate screen shows a scrollbar: ${JSON.stringify(alternate)}`);
+    await s.run("terminal.input", { bytes: "q" }, surface);
+    await s.until("terminal.session", (session) => session.scrollback?.history > 0,
+      "the primary history did not return after the program left the alternate screen", { surface });
+    const returned = await s.rect("terminal.scrollbar", undefined, surface);
+    assert.ok(returned.width > 0, `the primary track did not return: ${JSON.stringify(returned)}`);
+  });
+
   test(`${app.name}: terminal input returns terminal output through the terminal sidecar`, async (t) => {
     const s = await open(t, app);
     await fresh(s);
