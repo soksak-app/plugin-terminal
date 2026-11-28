@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { beforeEach } from "node:test";
 import { shellQuotePath } from "./fixtures/plugin-api/index.mjs";
-import { callsOf, openTerminal, requests, sidecarSends, sidecarState, SURFACE } from "./fixtures/view-page.mjs";
+import { callsOf, inputCommand, inputEvent, inputInsert, inputKey, inputPreedit, openTerminal, requests, sidecarSends, sidecarState, SURFACE } from "./fixtures/view-page.mjs";
 import { applyScreenMessage, screenHash } from "./fixtures/plugin-api/screen-hash.mjs";
 import * as terminalDiagnostics from "../ui/terminal-diagnostics.js";
 import { screenMessage } from "./screen-message.mjs";
@@ -62,23 +62,6 @@ beforeEach(() => {
 
 const { startTerminal: realStartTerminal } = await import("../ui/terminal.js?terminal-test");
 
-let nativeInputSequence = 0;
-const inputPreedit = (text = "", fields = {}) => ({
-  text,
-  markedRange: text ? { location: 0, length: text.length } : null,
-  selectedRange: { location: text.length, length: 0 },
-  replacementRange: null,
-  attributed: false,
-  ...fields,
-});
-const inputInsert = (text, fields = {}) => ({ type: "insert", text, replacementRange: null, attributed: false, ...fields });
-const inputKey = (key, text, fields = {}) => ({
-  type: "key", key, ...(text === undefined ? {} : { text }), shift: false, alt: false, ctrl: false, ...fields,
-});
-const inputCommand = (selector) => ({ type: "command", selector });
-const inputEvent = (actions = [], preedit = inputPreedit(), fields = {}) => ({
-  type: "input", actions, preedit, errors: [], cids: [`terminal.input.${++nativeInputSequence}`], ...fields,
-});
 
 // Tests without explicit settings use the manifest defaults and /bin/sh.
 const SHELL_SETTINGS = {

@@ -258,3 +258,22 @@ export async function regionInput(view, event) {
 
 /** The view calls of the page with their names, for the tests that read what the page asked of the host. */
 export const requests = (view, command) => callsOf(view, "calls.request").filter(([name]) => name === command).map(([, params]) => params);
+
+/** The native input builders of the tests: a preedit (its attributed flag is the one the page requires), an insert, a key, a command and an input event. */
+let nativeInputSequence = 0;
+export const inputPreedit = (text = "", fields = {}) => ({
+  text,
+  markedRange: text ? { location: 0, length: text.length } : null,
+  selectedRange: { location: text.length, length: 0 },
+  replacementRange: null,
+  attributed: false,
+  ...fields,
+});
+export const inputInsert = (text, fields = {}) => ({ type: "insert", text, replacementRange: null, attributed: false, ...fields });
+export const inputKey = (key, text, fields = {}) => ({
+  type: "key", key, ...(text === undefined ? {} : { text }), shift: false, alt: false, ctrl: false, ...fields,
+});
+export const inputCommand = (selector) => ({ type: "command", selector });
+export const inputEvent = (actions = [], preedit = inputPreedit(), fields = {}) => ({
+  type: "input", actions, preedit, errors: [], cids: [`terminal.input.${++nativeInputSequence}`], ...fields,
+});

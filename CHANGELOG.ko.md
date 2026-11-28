@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P141-1-3-1-2: native 입력 builder(`inputPreedit`, `inputInsert`, `inputKey`, `inputCommand`, `inputEvent`)를 `test/fixtures/view-page.mjs`가 내보내고, 두 시험 파일의 복사본을 지운다. 시험은 바뀌지 않는다: terminal과 region 시험 파일이 옮기기 전과 후 모두 410 of 410 통과한다.
 - P141-1-3-1-2: region insert, Enter 키, Up 키 시험을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. Red: `ui/terminal.js`의 input 전송이 actions를 비우면 region 시험 4개가 모두 실패한다(0 pass, 4 fail). Green: region 시험 파일이 4 of 4 통과한다.
 - P141-1-3-1-2: 세션을 기다리는 region 입력 시험을 실제 view page에서 `test/terminal-region-input.test.mjs`로 돌린다. 시험은 `test/terminal.test.mjs`에서 옮겨졌다. Red: `ui/terminal.js`의 flush 순서를 뒤집으면 순서 검사가 실패한다 (`actual`은 Enter 입력, `expected`는 insert 입력; 0 pass, 1 fail). Green: region 시험 파일이 1 of 1 통과한다.
 - P141-2: view sidecar 시험은 stand-in `fakeView` 대신 실제 view page를 돌린다. page는 sidecar 요청과 구독마다 sidecar 이름을 기록한다. Red: port의 sidecar 이름을 바꾸면 send 시험과 구독 시험이 실패한다. Green: `test/view-sidecar.test.mjs`가 2개 모두 통과한다.

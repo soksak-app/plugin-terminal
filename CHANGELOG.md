@@ -1,5 +1,6 @@
 # Changelog
 
+- P141-1-3-1-2: The native input builders (`inputPreedit`, `inputInsert`, `inputKey`, `inputCommand`, `inputEvent`) are exported by `test/fixtures/view-page.mjs`, and the copies in both test files are removed. The move changes no test: the terminal and region test files pass 410 of 410 before and after.
 - P141-1-3-1-2: The region insert, Enter and Up key tests run on the real view page in `test/terminal-region-input.test.mjs`, and they move out of `test/terminal.test.mjs`. Red: sending no actions in the input send of `ui/terminal.js` fails all 4 region tests (0 pass, 4 fail). Green: the region test file passes 4 of 4.
 - P141-1-3-1-2: The region input that waits for the session runs on the real view page in `test/terminal-region-input.test.mjs`. The test moves out of `test/terminal.test.mjs`. Red: the flush order reversed in `ui/terminal.js` fails the order assertion (`actual` the Enter input, `expected` the insert input; 0 pass, 1 fail). Green: the region test file passes 1 of 1.
 - P141-2: The view sidecar test runs the real view page, which records each sidecar send and subscription with its sidecar name, in place of the stand-in `fakeView`. Red: a changed sidecar name in the port fails the send test and the subscription test. Green: `test/view-sidecar.test.mjs` passes 2 of 2.

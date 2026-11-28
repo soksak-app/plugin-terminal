@@ -2,24 +2,8 @@
 // opens the session, on the real view page (test/fixtures/view-page.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
+import { inputEvent, inputInsert, inputKey, openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
 
-let nativeInputSequence = 0;
-const inputPreedit = (text = "", fields = {}) => ({
-  text,
-  markedRange: text ? { location: 0, length: text.length } : null,
-  selectedRange: { location: text.length, length: 0 },
-  replacementRange: null,
-  attributed: false,
-  ...fields,
-});
-const inputInsert = (text, fields = {}) => ({ type: "insert", text, replacementRange: null, attributed: false, ...fields });
-const inputKey = (key, text, fields = {}) => ({
-  type: "key", key, ...(text === undefined ? {} : { text }), shift: false, alt: false, ctrl: false, ...fields,
-});
-const inputEvent = (actions = [], preedit = inputPreedit(), fields = {}) => ({
-  type: "input", actions, preedit, errors: [], cids: [`terminal.input.${++nativeInputSequence}`], ...fields,
-});
 
 // The sends of the session that are not render sync: the font, cursor and screen reads are the page's drawing, as in terminal.test.mjs.
 const sessionSends = (view) => sidecarSends(view).map(({ body }) => body).filter(({ operation }) => !["font", "cursor", "screen.read"].includes(operation));
