@@ -929,8 +929,14 @@ test("the scrollbar track and the padding follow the background of the view even
     cursor: { col: 0, row: 0, visible: true, focused: false, shape: "Block", blinking: false } });
   assert.equal(fakeExpose.getStatus("terminal.session").readFn().error, undefined, "the screen of the read is accepted");
   fakeSidecar.triggerRaw("test-session", { event: "theme", mode: "light", background: "#f7f7f5" });
-  assert.equal(fakeExpose.getStatus("terminal.session").readFn().background, "#f7f7f5", "the theme answer sets the session background");
+  assert.equal(fakeExpose.getStatus("terminal.session").readFn().themeBackground, "#f7f7f5", "the theme answer sets the theme background");
+  assert.equal(fakeExpose.getStatus("terminal.session").readFn().background, null, "the theme answer leaves the background jobs unchanged");
   assert.deepEqual(painted(), Array(5).fill(""), "only a view event paints the track and the padding");
+
+  // A processes event sets the background jobs and keeps the theme background, so the two fields do not share one key.
+  fakeSidecar.triggerRaw("test-session", { event: "processes", foreground: null, background: [SLEEP_JOB] });
+  assert.deepEqual(fakeExpose.getStatus("terminal.session").readFn().background, [SLEEP_JOB], "the processes event sets the background jobs");
+  assert.equal(fakeExpose.getStatus("terminal.session").readFn().themeBackground, "#f7f7f5", "the processes event keeps the theme background");
 
   // The frame of the theme sends its view with the theme background.
   fakeSidecar.triggerRaw("test-session", viewEvent({ background: "#f7f7f5", scrollback: { offset: 0, history: 5, dropped: 0 } }));

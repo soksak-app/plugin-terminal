@@ -1,5 +1,7 @@
 # 변경 기록
 
+- P136: `terminal.session`의 테마 배경은 새 field `themeBackground`다. 이전에는 배경 작업 목록을 담는 `background`에 저장되어 processes event마다 덮어써졌다. theme event는 `themeBackground`를 설정하고 processes event는 이를 바꾸지 않는다. Red: `test/terminal.test.mjs`의 테마 배경 시험이 없는 field에서 실패했다. Green: 그 파일과 `test/manifest.test.mjs`가 386 of 386 통과한다.
+
 - P141-1-3-1-3: wheel scroll 시험과 wheel trace 시험을 실제 view page에서 `test/terminal-pointer-selection.test.mjs`로 돌리고, `test/terminal.test.mjs`에서 옮긴다. 옛 wheel 시험의 scrollback 상태 확인은 옮기지 않는다. page의 screen 메시지는 전체 screen frame과 cursor caret이 필요하며, 이는 screen과 cursor 계열에 속한다. trace 시험은 page가 0 줄 수를 음의 0으로 저장하므로 기록된 사건을 JSON 직렬화 후 비교한다. Red: scroll 송신의 shift 값을 바꾸면 wheel 시험이 실패하고, trace 줄 수를 0으로 바꾸면 trace 시험이 실패한다. Green: 포인터 시험 파일이 4 of 4 통과하고, terminal, region, 포인터 시험 파일은 합쳐서 410 of 410 통과한다.
 - P242: P240 의 설정 선언 이후 단위 테스트가 다시 통과한다. 테스트는 선언된 항목의 기본값과 `min`/`max` 를 읽고, 가짜 페이지는 이벤트 대상이며, 세션 핸들의 페이지 종료 처리는 `startTerminal` 의 window 를 쓰고, `ui/session-handles.js` 는 `package.json` `files` 에 선언된다.
 - P243: terminal 테스트는 startTerminal에 손으로 만든 이벤트 대상 객체 대신 jsdom의 실제 DOM window를 준다. 페이지 종료 테스트는 그 window에 pagehide를 보낸다.

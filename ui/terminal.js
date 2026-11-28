@@ -610,6 +610,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     vendor: { directory: null, hyperlink: null, notification: null, shell: null, progress: null },
     compose: { text: "", markedRange: null, selectedRange: null, replacementRange: null, attributed: false },
     theme: "dark",
+    // The default background of the applied theme, `#rrggbb`, or null before the theme event.
+    themeBackground: null,
   };
   // The terminal state of the session (core docs/spec/terminal-state.md): the value before the first read, then the read reply
   // and each change event.
@@ -2958,8 +2960,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
         reportInputError(new Error("invalid theme acknowledgement from sidecar"), "theme");
         return;
       }
-      // 사이드카가 적용한 기본 배경을 함께 알린다. 검사는 이 값으로 테마가 적용되었음을 안다.
-      session = { ...session, theme: body.mode, background: typeof body.background === "string" ? body.background : null };
+      // The default background the sidecar applied is kept apart from background, which holds the background jobs.
+      session = { ...session, theme: body.mode, themeBackground: typeof body.background === "string" ? body.background : null };
       resolveError("theme");
       changed("session");
     } else if (body.event === "pty.pending") {
