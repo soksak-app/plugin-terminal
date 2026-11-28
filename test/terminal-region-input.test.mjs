@@ -2,7 +2,7 @@
 // opens the session, on the real view page (test/fixtures/view-page.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compositionCalls, inputEvent, inputInsert, inputKey, inputPreedit, openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
+import { callsOf, compositionCalls, inputEvent, inputInsert, inputKey, inputPreedit, openTerminal, regionInput, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
 
 
 // The sends of the session that are not render sync: the font, cursor and screen reads are the page's drawing, as in terminal.test.mjs.
@@ -456,4 +456,43 @@ test("terminal.input command sends an insert action with current preedit", { tim
   const sent = inputs(view, before)[0];
   assert.deepEqual(sent.actions, [inputInsert("ls\r")]);
   assert.deepEqual(sent.preedit, { text: "", markedRange: null, selectedRange: null, replacementRange: null, attributed: false });
+});
+
+// Delivers a region action (paste, copy or another native action) to the action listener of the composition, and waits until the page has handled it.
+async function regionAction(view, name) {
+  view.composition.listeners.action({ type: "action", name });
+  await view.settled();
+}
+
+test("the region's paste action runs terminal.paste once", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t, { arrange: (bridge) => bridge.rec.arrange("runtime.clipboard.read", () => "echo pasted") });
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionAction(view, "paste");
+  assert.deepEqual(callsOf(view, "runtime.clipboard.read"), [["text"]], "the paste reads the text clipboard once");
+  assert.deepEqual(sessionSends(view).slice(before), [{ operation: "paste", text: "echo pasted" }]);
+});
+
+test("the region's copy action runs terminal.copy and writes the sidecar's selection text once", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionAction(view, "copy");
+  assert.deepEqual(sessionSends(view).slice(before).map(({ operation }) => operation), ["copy"]);
+  await sidecarState(view, { event: "copy", text: "chosen", userInitiated: true });
+  assert.deepEqual(callsOf(view, "runtime.clipboard.writeText"), [["chosen"]], "the copied text is written once");
+
+  // A copy with no selection leaves the clipboard unchanged and is not an error.
+  await sidecarState(view, { event: "copy", copied: false });
+  assert.deepEqual(callsOf(view, "runtime.clipboard.writeText"), [["chosen"]]);
+  assert.equal((await view.exposure.read("terminal.session")).error, undefined);
+});
+
+test("the region reports an unknown action as an input error", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  await sidecarState(view, OPEN_STATE);
+  const before = sessionSends(view).length;
+  await regionAction(view, "print");
+  assert.match(errorMessages(view).at(-1) ?? "", /unknown native action: print/);
+  assert.deepEqual(sessionSends(view).slice(before), [], "an unknown action sends nothing");
 });
