@@ -1,5 +1,5 @@
 # terminal plugin repository 의 test 와 pack(docs/features.md). pack 은 pnpm pack 으로 release 를 쓴다.
-.PHONY: install test test-app test-app-real check check-manifest pack check-candidate-install check-push install-hooks test-app-agent-role
+.PHONY: install test test-app check check-manifest pack check-candidate-install check-push install-hooks test-app-agent-role
 
 # The installation stage (core docs/spec/plugins.md#repositories): it installs the locked dependencies; the tests, checks and packs consume them without installing.
 install:
@@ -14,11 +14,6 @@ test:
 # no workflow runs it.
 test-app:
 	pnpm exec sok-test-app
-
-# test-app-real runs the checks of real input (e2e/real/): they move the pointer and press keys as a person does, so they run only
-# in a run that the person approved. They import the hid module of @soksak/window-check, which the pinned release does not export.
-test-app-real:
-	pnpm exec sok-test-app e2e/real/terminal.test.mjs e2e/real/tui-drag.test.mjs
 
 # test-app-agent-role runs the acceptance of the agent roles (acceptance/agent-role.test.mjs): the real Claude Code and Codex in tabs
 # that core.layout.open opens with a role, judged by the status core.tab.role. It needs a display and a person's computer and runs
