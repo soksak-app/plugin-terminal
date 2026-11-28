@@ -2171,41 +2171,17 @@ test("DOM resize never sends terminal raster messages", async () => {
 });
 
 // 새로운 테스트 3: input_before_open
-test("input_before_open: terminal.input is buffered until open", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  const fakeView = createFakeView();
-  const fakeWindow = {
-    ResizeObserver: FakeResizeObserver,
-    TextEncoder,
-    devicePixelRatio: 1,
-  };
-
-  const lines = [];
-  await startTerminal({
-    view: fakeView,
-    detachRegions: async () => {}, attachImage: fakeAttachImage.function,
-    sidecar: fakeSidecar,
-    expose: fakeExpose,
-    scale: 1,
-    window: fakeWindow,
-    runtime: { log: recorder(lines) },
-  });
-
-  // ResizeObserver 콜백을 호출하지 않으므로 open이 전송되지 않는다
-  const inputCommand = fakeExpose.getCommand("terminal.input");
-  assert(inputCommand, "terminal.input command registered");
-
-  const pending = inputCommand({ bytes: "test" });
-  // The input record states the decision of the page: the input waits in the queue for the session.
-  await lines.until(() => lines.some(([event]) => event === "input"));
-  assert.equal(lines.find(([event]) => event === "input")[1].queued, true, "pre-open command remains pending");
-  openSession(fakeSidecar);
+test("input_before_open: terminal.input is buffered until open", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  // The session gate opens with the first state event of the sidecar, so the input waits until that event arrives.
+  const pending = view.exposure.run("terminal.input", { bytes: "test" });
+  await view.settled();
+  assert.equal(view.events.find(({ event }) => event === "input").fields.queued, true, "pre-open command remains pending");
+  await sidecarState(view, { event: "state", sessionId: "test-session", cols: 80, rows: 24, cellWidth: 8, cellHeight: 16 });
   await pending;
-  const input = fakeSidecar.getMessages().find(({ body }) => body.operation === "input");
-  assert.deepEqual(input.body.actions, [inputInsert("test")]);
+  // The page sends its focus action before the buffered input, so the message with the insert holds the buffered input.
+  const input = sidecarSends(view).find(({ body }) => body.operation === "input" && body.actions.some((action) => action.type === "insert"));
+  assert.deepEqual(input.body.actions.filter((action) => action.type !== "focus"), [inputInsert("test")]);
 });
 
 // 새로운 테스트 4: sidecar_error_reaches_session_status
@@ -4799,23 +4775,16 @@ test("missing_surface_id_throws: startTerminal throws when surface id missing", 
   }
 });
 
-test("startup input overflow is visible and does not report success", async () => {
-  FakeResizeObserver.reset();
-  const fakeAttachImage = createFakeAttachImage();
-  const fakeSidecar = createFakeSidecar();
-  const fakeExpose = createFakeExpose();
-  let regionReference;
-  await startTerminal({
-    view: createFakeView(),
-    detachRegions: async () => {}, attachImage: (view, name, sidecar) => (regionReference = fakeAttachImage.function(view, name, sidecar)),
-    sidecar: fakeSidecar, expose: fakeExpose,
-    window: { TextEncoder },
-  });
+test("startup input overflow is visible and does not report success", { timeout: 20000 }, async (t) => {
+  const view = await openTerminal(t);
+  // Input before the first state event is queued; the queue holds 1024 entries and reports its overflow.
   for (let index = 0; index <= 1024; index += 1) {
-    regionReference._trigger("input", inputEvent([inputInsert(String(index))]));
+    view.composition.input(inputEvent([inputInsert(String(index))]));
   }
-  await fakeExpose.untilStatus("terminal.session", (value) => /queue overflow/.test(value.error ?? ""));
-  assert.equal(fakeSidecar.getMessages().filter(({ body }) => body.operation === "input").length, 0);
+  await view.settled();
+  const session = await view.exposure.read("terminal.session");
+  assert.match(session.error ?? "", /queue overflow/, "the overflow is visible in the session");
+  assert.equal(sidecarSends(view).filter(({ body }) => body.operation === "input").length, 0, "no input is sent");
 });
 
 // 호스트 configure 오류를 페이지의 DOM 크기로 복구하려 해서는 안 된다.
