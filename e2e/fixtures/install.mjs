@@ -4,11 +4,13 @@
 // docs/operations/install.md). The registry is a local folder that `sok registry build` checks and writes as index.json, and
 // `sok registry use` sets it, so `sok plugin install` reads the releases of this check.
 // Usage: node e2e/fixtures/install.mjs --sok <sok> --config-dir <dir> --work <dir> --plugin <tgz> --sidecar <tgz>
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+
+import { startGithubStub } from "@soksak/kit/github-stub";
 
 // The plugins of the check in the order of their installation.
 const PLUGINS = ["terminal"];
@@ -32,6 +34,16 @@ const PLATFORM = `${process.platform}-${process.arch}`;
 
 /** Runs sok with the configuration directory of the check; a failing command throws with its output. */
 const sok = (...args) => execFileSync(SOK, ["--config-dir", CONFIG, ...args], { encoding: "utf8" });
+
+/** Runs sok with the environment variables env and resolves with its output; a failing command rejects with its error output. */
+function sokWith(args, env) {
+  return new Promise((resolvePromise, reject) => {
+    execFile(SOK, ["--config-dir", CONFIG, ...args], { encoding: "utf8", env: { ...process.env, ...env } }, (error, stdout, stderr) => {
+      if (error) reject(new Error(`sok ${args.join(" ")} failed: ${stderr || error.message}`));
+      else resolvePromise(stdout);
+    });
+  });
+}
 
 /** The text of one entry of a gzip tar release, read without extraction. */
 const entryOf = (release, path) => execFileSync("tar", ["-xzOf", release, `package/${path}`], { encoding: "utf8" });
@@ -93,7 +105,17 @@ if (JSON.stringify(ids) !== JSON.stringify([...PLUGINS].sort())) throw new Error
 for (const entry of entries) writeFileSync(join(registry, "plugins", `${entry.id}.json`), `${JSON.stringify(entry, null, 2)}\n`);
 for (const sidecar of sidecars) writeFileSync(join(registry, "sidecars", `${sidecar.file}.json`), `${JSON.stringify(sidecar.entry, null, 2)}\n`);
 
-sok("registry", "build", registry);
+// The registry build reads the download counts of the listed releases from the GitHub releases API. The check serves that API locally
+// from the release files of this check (kit github-stub), so the build reads no network: SOK_GITHUB_API names the local server.
+const github = join(WORK, "github");
+mkdirSync(join(github, "releases"), { recursive: true });
+for (const release of [...values.plugin, ...values.sidecar].map((file) => resolve(file))) copyFileSync(release, join(github, "releases", basename(release)));
+const stub = await startGithubStub(github);
+try {
+  await sokWith(["registry", "build", registry], { SOK_GITHUB_API: stub.address });
+} finally {
+  await stub.close();
+}
 sok("registry", "use", join(registry, "index.json"));
 for (const id of PLUGINS) sok("plugin", "install", id);
 if (!existsSync(join(CONFIG, "plugins"))) throw new Error(`install.mjs: sok installed no plugin folder in ${CONFIG}`);

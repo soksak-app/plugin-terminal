@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P249: window check의 install fixture가 registry build의 GitHub releases API를 kit github-stub으로 제공한다. import에는 kit 0.0.20이 필요하며, plugin pin은 release 때 0.0.20으로 올라간다.
 - P248: 문서의 core link와 키보드 시험의 focus 검사가 core를 따른다. 시험은 열린 상태와 닫힌 상태를 `core.settings-tab`에서 기다리고, 문서 link는 GitHub의 core를 가리킨다.
 - P247: `make check-app`은 `e2e/terminal.test.mjs`의 window 검사를 mygo application의 local build(SOK 옆의 SOKSAK_BINARY_MYGO, SOKSAK_APP=mygo)로 실행한다. terminal은 `e2e/fixtures/install.mjs`가 sok으로 일회용 configuration 폴더에 설치하고, 검사는 일회용 HOME에서 실행된다.
 - P163: alternate screen 규칙의 실제 view page 시험(`test/terminal-alternate-scrollbar.test.mjs`)은 alternate screen이 켜진 동안 track을 숨기고, wheel을 scroll 작업으로 보내며, primary track이 최신 출력에서 돌아오는 것을 확인한다. 구현을 바꾸지 않은 상태에서 통과한다. page가 이미 규칙을 따르므로 구현은 바꾸지 않았다. Mutation Red: track을 숨기지 않게 하면 시험이 실패한다.

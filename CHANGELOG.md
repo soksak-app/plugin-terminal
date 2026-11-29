@@ -1,5 +1,6 @@
 # Changelog
 
+- P249: The window check's install fixture serves the registry build's GitHub releases API from the kit github-stub, so the build reads no network. The import needs kit 0.0.20, which the plugin pin moves to at the release.
 - P248: The core links of the documents and the focus check of the keyboard test follow core: the test waits on `core.settings-tab` for the open and closed states, and the document links name core on GitHub.
 - P247: `make check-app` runs the window checks of `e2e/terminal.test.mjs` against a local build of the mygo application (SOKSAK_APP=mygo and SOKSAK_BINARY_MYGO beside SOK), with terminal installed through sok by `e2e/fixtures/install.mjs` into a disposable configuration directory and HOME.
 - P163: A real-page test of the alternate screen rule (`test/terminal-alternate-scrollbar.test.mjs`) holds the track hidden while the alternate screen is active, the wheel as a scroll operation, and the primary track back at the newest output. It passes on the unchanged implementation, and no implementation changed. Mutation Red: with the track never hidden, the test fails.
