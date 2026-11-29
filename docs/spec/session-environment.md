@@ -21,7 +21,7 @@ the environment of its process, in the open request to the vt sidecar ([vt-core 
   outside the page that staged it: a handle is valid only on the page of the tab that staged it.
 - `terminal.session.stage {variables: [{name, value}]}` keeps the variables in the memory of the page and returns `{handle}`. The
   `variables` parameter is declared with `"secret": true`, so the command runtime records the variables only as the secret mark
-  ([command parameters](https://github.com/soksak-app/core/blob/main/docs/spec/exposure.md#command-parameters)). A variable that is not
+  ([command parameters](https://github.com/soksak-app/core/blob/main/https://github.com/soksak-app/core/blob/main/docs/spec/exposure.md#command-parameters)). A variable that is not
   an object with the text members `name` and `value` is refused, and so is a `name` that is empty or contains `=` or NUL, and a `value`
   that contains NUL. A refusal names the index and the member, never the value.
 - `terminal.session.start {handle}` redeems the handle once: it removes the staged variables from the store before it opens the session

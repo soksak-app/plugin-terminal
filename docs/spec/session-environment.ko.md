@@ -19,7 +19,7 @@ terminal 탭은 값을 탭의 시작 매개변수에 넣지 않은 변수로 프
 - 핸들은 `crypto.getRandomValues`의 128비트 난수이며 소문자 16진수 32자로 쓴다. 스테이지한 page 밖에서는 아무것도 가리키지 않는다.
   핸들은 스테이지한 탭의 page에서만 유효하다.
 - `terminal.session.stage {variables: [{name, value}]}`는 변수를 page의 메모리에 두고 `{handle}`을 돌려준다. `variables` 매개변수는
-  `"secret": true`로 선언되므로 명령 런타임은 변수를 secret 표시로만 기록한다([명령 매개변수](https://github.com/soksak-app/core/blob/main/docs/spec/exposure.md#command-parameters)).
+  `"secret": true`로 선언되므로 명령 런타임은 변수를 secret 표시로만 기록한다([명령 매개변수](https://github.com/soksak-app/core/blob/main/https://github.com/soksak-app/core/blob/main/docs/spec/exposure.md#command-parameters)).
   텍스트 멤버 `name`과 `value`를 가진 객체가 아닌 변수는 거부되며, 비어 있거나 `=` 또는 NUL을 담은 `name`과 NUL을 담은 `value`도 거부된다.
   거부 메시지는 색인과 멤버를 밝히며 값은 밝히지 않는다.
 - `terminal.session.start {handle}`는 핸들을 한 번 리딤한다. 세션을 열기 전에 스테이지된 변수를 저장소에서 제거한 뒤 그 변수로 세션을 연다.

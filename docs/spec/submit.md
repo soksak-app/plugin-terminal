@@ -2,7 +2,7 @@
 
 [한국어](submit.ko.md)
 
-The command `terminal.submit` sends one sentence to the terminal session as a paste and then sends Enter as a separate input after the reply of the paste, so that a program in the terminal receives the sentence as one pasted line and then the key that submits it. A program that takes fast typed text as a paste, as an agent with a paste burst rule does, takes an Enter that follows typed text closely as a new line of its input; a bracketed paste and an Enter after its reply are a line and its submit for such a program. The page injects a message of core `docs/spec/messaging.md#injected-message` through the same function.
+The command `terminal.submit` sends one sentence to the terminal session as a paste and then sends Enter as a separate input after the reply of the paste, so that a program in the terminal receives the sentence as one pasted line and then the key that submits it. A program that takes fast typed text as a paste, as an agent with a paste burst rule does, takes an Enter that follows typed text closely as a new line of its input; a bracketed paste and an Enter after its reply are a line and its submit for such a program. The page injects a message of core `https://github.com/soksak-app/core/blob/main/docs/spec/messaging.md#injected-message` through the same function.
 
 ## Contract
 

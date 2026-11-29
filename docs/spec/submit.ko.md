@@ -2,7 +2,7 @@
 
 [English](submit.md)
 
-명령 `terminal.submit`은 한 문장을 paste로 terminal session에 보내고, 이어서 paste의 reply 뒤에 Enter를 별도의 입력으로 보낸다. 그래서 terminal 안의 program은 문장을 paste된 한 줄로 받고, 그다음 그 문장을 제출하는 key를 받는다. Paste burst 규칙을 가진 agent처럼 빠르게 입력된 text를 paste로 받는 program은 입력된 text 바로 뒤의 Enter를 입력의 새 줄로 받는다. 그런 program에게 bracketed paste와 그 reply 뒤의 Enter는 한 줄과 그 제출이다. Page는 core `docs/spec/messaging.md#injected-message`의 message를 같은 함수로 주입한다.
+명령 `terminal.submit`은 한 문장을 paste로 terminal session에 보내고, 이어서 paste의 reply 뒤에 Enter를 별도의 입력으로 보낸다. 그래서 terminal 안의 program은 문장을 paste된 한 줄로 받고, 그다음 그 문장을 제출하는 key를 받는다. Paste burst 규칙을 가진 agent처럼 빠르게 입력된 text를 paste로 받는 program은 입력된 text 바로 뒤의 Enter를 입력의 새 줄로 받는다. 그런 program에게 bracketed paste와 그 reply 뒤의 Enter는 한 줄과 그 제출이다. Page는 core `https://github.com/soksak-app/core/blob/main/docs/spec/messaging.md#injected-message`의 message를 같은 함수로 주입한다.
 
 ## 계약
 

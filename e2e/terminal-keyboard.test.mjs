@@ -181,9 +181,9 @@ for (const app of Object.values(APPS)) {
 
     t.diagnostic(`${app.name}: START focus after modal close`);
     await s.run("core.settings.open");
-    await s.until("core.settings-modal", (modal) => modal.open, "settings modal did not open for focus test");
+    await s.until("core.settings-tab", (tab) => tab !== null, "settings tab did not open for focus test");
     await s.run("core.settings.close");
-    await s.until("core.settings-modal", (modal) => !modal.open, "settings modal did not close for focus test");
+    await s.until("core.settings-tab", (tab) => tab === null, "settings tab did not close for focus test");
     await s.presented();
     await clickAndExecute(t, s, returnedTerminal.surface, "aftermodal");
     t.diagnostic(`${app.name}: PASS focus after modal close`);
@@ -191,7 +191,7 @@ for (const app of Object.values(APPS)) {
     t.diagnostic(`${app.name}: START focus after project return`);
     const project = await s.get("core.project");
     await s.run("core.projects.browse");
-    await s.until("core.screen", (screen) => screen.screen === "library", "project library did not open for focus test");
+    await s.until("core.screen", (screen) => screen.screen === "library", "project home did not open for focus test");
     await s.run("core.library.open", { id: project.id });
     await s.until("core.surfaces", (surfaces) => surfaces.some((item) =>
       item.visible && item.plugin === "terminal" && item.exposes.includes("status terminal.session")),

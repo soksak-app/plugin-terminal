@@ -2,7 +2,7 @@
 
 [한국어](owned-sessions.ko.md)
 
-The terminal plugin declares `sessions: true` in `plugin.json` and takes part in owned sessions of core (`docs/spec/plugins.md#owned-sessions`, `docs/spec/persistent-services.md#owned-sessions`). A terminal surface opens a terminal session that no tab holds, and a tab shows that session on request instead of starting a program of its own.
+The terminal plugin declares `sessions: true` in `plugin.json` and takes part in owned sessions of core (`https://github.com/soksak-app/core/blob/main/docs/spec/plugins.md#owned-sessions`, `https://github.com/soksak-app/core/blob/main/docs/spec/persistent-services.md#owned-sessions`). A terminal surface opens a terminal session that no tab holds, and a tab shows that session on request instead of starting a program of its own.
 
 ## Declaration
 
@@ -27,7 +27,7 @@ The sidecar's rules and replies are in its own specification (`docs/spec/vt-core
 
 ## Session end
 
-The sidecar sends no event to the tab of an attached session when the session ends, so the view follows the status `core.sessions` of core (`docs/spec/plugins.md#owned-sessions`), which removes a session when it ends. The view watches that status with the runtime status watch and records the session that it shows as present when a value lists it. When a later value of the status no longer lists that session, the session has ended. The view then marks the session as ended, clears the input that waits for it, and shows the end once through the error display of the tab as `terminal session <id> has ended`.
+The sidecar sends no event to the tab of an attached session when the session ends, so the view follows the status `core.sessions` of core (`https://github.com/soksak-app/core/blob/main/docs/spec/plugins.md#owned-sessions`), which removes a session when it ends. The view watches that status with the runtime status watch and records the session that it shows as present when a value lists it. When a later value of the status no longer lists that session, the session has ended. The view then marks the session as ended, clears the input that waits for it, and shows the end once through the error display of the tab as `terminal session <id> has ended`.
 
 After the end the view sends no request on the surface of its tab, and it does not send a `close`, because the sidecar already closed the surface with the session. A later settings change, theme change, font change or cursor policy change applies to the page only: it sends nothing and shows no error. A later user input is refused with the error `terminal session <id> has ended`, which the error display of the tab shows, and it is not sent. Only a user input is refused with an error. The end is final for the tab: an attach or a bootstrap after the end sends nothing.
 
