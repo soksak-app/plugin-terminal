@@ -191,8 +191,8 @@ for (const app of Object.values(APPS)) {
     t.diagnostic(`${app.name}: START focus after project return`);
     const project = await s.get("core.project");
     await s.run("core.projects.browse");
-    await s.until("core.screen", (screen) => screen.screen === "library", "project home did not open for focus test");
-    await s.run("core.library.open", { id: project.id });
+    await s.until("core.screen", (screen) => screen.screen === "home", "project home did not open for focus test");
+    await s.run("core.project.activate", { id: project.id });
     await s.until("core.surfaces", (surfaces) => surfaces.some((item) =>
       item.visible && item.plugin === "terminal" && item.exposes.includes("status terminal.session")),
     "terminal did not return after project navigation");

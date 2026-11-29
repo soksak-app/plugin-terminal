@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P250: 키보드 시험의 focus 검사는 project home 화면을 기다리고, core main이 선언한 `core.project.activate`로 프로젝트를 다시 연다.
 - P249: window check의 install fixture가 registry build의 GitHub releases API를 kit github-stub으로 제공한다. import에는 kit 0.0.20이 필요하며, plugin pin은 release 때 0.0.20으로 올라간다.
 - P248: 문서의 core link와 키보드 시험의 focus 검사가 core를 따른다. 시험은 열린 상태와 닫힌 상태를 `core.settings-tab`에서 기다리고, 문서 link는 GitHub의 core를 가리킨다.
 - P247: `make check-app`은 `e2e/terminal.test.mjs`의 window 검사를 mygo application의 local build(SOK 옆의 SOKSAK_BINARY_MYGO, SOKSAK_APP=mygo)로 실행한다. terminal은 `e2e/fixtures/install.mjs`가 sok으로 일회용 configuration 폴더에 설치하고, 검사는 일회용 HOME에서 실행된다.
