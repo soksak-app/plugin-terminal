@@ -1,5 +1,5 @@
 # terminal plugin repository 의 test 와 pack(docs/features.md). pack 은 pnpm pack 으로 release 를 쓴다.
-.PHONY: install test test-app check check-manifest create-dev-links pack check-candidate-install check-push install-hooks test-app-agent-role
+.PHONY: install test test-app check check-app check-manifest create-dev-links pack check-candidate-install check-push install-hooks test-app-agent-role
 
 # The installation stage (core docs/spec/plugins.md#repositories): it installs the locked dependencies; the tests, checks and packs consume them without installing.
 install:
@@ -20,6 +20,19 @@ test-app:
 # only when the person runs it; `make test-app` does not run it.
 test-app-agent-role:
 	pnpm exec sok-test-app acceptance/agent-role.test.mjs
+
+# check-app runs the window checks of CHECK_FILES (e2e/terminal.test.mjs by default: P163 and P230) against a local build of the
+# application, the mygo bundle whose sok is SOK, instead of the published application that test-app downloads. It installs terminal
+# from TERMINAL_RELEASE (`make pack OUT=<folder>`) and its sidecar from TERMINAL_SIDECAR_RELEASE into a disposable configuration
+# directory through sok (e2e/fixtures/install.mjs), then runs the checks with a disposable HOME, SOKSAK_APP=mygo and
+# SOKSAK_BINARY_MYGO set to sok-mygo beside SOK. The checks run only locally, because they need the application and a display.
+CHECK_WORK ?= $(TMPDIR)/soksak-terminal-check
+CHECK_FILES ?= e2e/terminal.test.mjs
+check-app:
+	@test -n "$(SOK)" -a -n "$(TERMINAL_RELEASE)" -a -n "$(TERMINAL_SIDECAR_RELEASE)" || { echo "make check-app SOK=<sok> TERMINAL_RELEASE=<tgz> TERMINAL_SIDECAR_RELEASE=<tgz>" >&2; exit 2; }
+	node e2e/fixtures/install.mjs --sok "$(SOK)" --config-dir "$(CHECK_WORK)/config" --work "$(CHECK_WORK)" --plugin "$(TERMINAL_RELEASE)" --sidecar "$(TERMINAL_SIDECAR_RELEASE)"
+	mkdir -p "$(CHECK_WORK)/home"
+	HOME="$(CHECK_WORK)/home" SOKSAK_APP=mygo SOKSAK_BINARY_MYGO="$(abspath $(dir $(SOK)))/sok-mygo" SOKSAK_CONFIG_DIR="$(CHECK_WORK)/config" node --test --test-timeout=300000 $(CHECK_FILES)
 
 # check runs check-manifest and the checks of the kit releases that package.json pins: sok-check events counts the records missing
 # from the sources and matches events.json with the emit sites, and sok-check docs checks the records. The registry check compares
