@@ -15,9 +15,11 @@ test("the core compatibility documents state the engines.soksak that the package
 
 // Core 0.0.39 and earlier accept only the exposes kinds status, commands and dom, so they refuse the exposes.element of
 // plugin.json; 0.0.40 is the core release of F502-13 (F502-13-1), the first core release that accepts it (P116). The package
-// declares 0.0.51, the first core release that accepts the directory and the params of the background declaration (core F1134, P233).
-test("the package declares the range of core 0.0.51 (P116, P233)", { timeout: 1000 }, () => {
-  assert.equal(pkg.engines.soksak, "^0.0.51");
+// declares 0.0.61, the first core release that reads the maker member of plugin.json (core F1217-9-2-1, P251); core 0.0.60 refuses
+// a manifest member that its table does not list. Earlier, 0.0.51 was the first core release that accepts the directory and the
+// params of the background declaration (core F1134, P233).
+test("the package declares the range of core 0.0.61 (P116, P233, P251)", { timeout: 1000 }, () => {
+  assert.equal(pkg.engines.soksak, "^0.0.61");
 });
 
 // The application resolves @soksak/plugin-api through the import map of the page, so the page uses no plugin API release and the
@@ -28,7 +30,9 @@ test("the package declares the plugin API only as the release of the lowest admi
   const declared = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "bundledDependencies"]
     .flatMap((field) => Object.entries(pkg[field] ?? {}).filter(([name]) => name.startsWith("@soksak/plugin-api")).map(([name, value]) => [field, name, value]));
   assert.deepEqual(declared, [["devDependencies", "@soksak/plugin-api", PLUGIN_API_RELEASE]]);
-  assert.equal(pkg.engines.soksak, "^0.0.51", "the pinned plugin API release is the one of the lowest core that engines.soksak admits");
+  const lowest = pkg.engines.soksak.replace(/^\^/, "");
+  assert.equal(PLUGIN_API_RELEASE, `https://github.com/soksak-app/core/releases/download/v${lowest}/soksak-plugin-api-${lowest}.tgz`,
+    "the pinned plugin API release is the one of the lowest core that engines.soksak admits");
 });
 
 test("the compatibility documents state that the page uses no plugin API release and the manifest check pins one (P144, P157)", { timeout: 1000 }, () => {

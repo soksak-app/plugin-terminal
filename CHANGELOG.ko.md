@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P251: `engines.soksak`은 `^0.0.61`이다. 이는 `plugin.json`의 `maker` member를 읽는 첫 core release이며, core 0.0.60은 알 수 없는 member를 거절한다. 호환성 문서와 core-version 시험이 이 범위를 기술한다. `@soksak/plugin-api`와 `@soksak/window-check`의 pin은 core 0.0.61이 공개될 때까지 0.0.51에 머문다(P238).
 - P250: 키보드 시험의 focus 검사는 project home 화면을 기다리고, core main이 선언한 `core.project.activate`로 프로젝트를 다시 연다.
 - P249: window check의 install fixture가 registry build의 GitHub releases API를 kit github-stub으로 제공한다. import에는 kit 0.0.20이 필요하며, plugin pin은 release 때 0.0.20으로 올라간다.
 - P248: 문서의 core link와 키보드 시험의 focus 검사가 core를 따른다. 시험은 열린 상태와 닫힌 상태를 `core.settings-tab`에서 기다리고, 문서 link는 GitHub의 core를 가리킨다.

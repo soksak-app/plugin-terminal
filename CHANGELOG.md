@@ -1,5 +1,6 @@
 # Changelog
 
+- P251: `engines.soksak` is `^0.0.61`, the first core release that reads the `maker` member of `plugin.json`; core 0.0.60 refuses an unknown member. The compatibility documents and the core-version test state the range. The pins of `@soksak/plugin-api` and `@soksak/window-check` stay at 0.0.51 until core 0.0.61 is published (P238).
 - P250: The focus check of the keyboard test waits on the project home screen and reopens the project with `core.project.activate`, the commands and statuses that core main declares.
 - P249: The window check's install fixture serves the registry build's GitHub releases API from the kit github-stub, so the build reads no network. The import needs kit 0.0.20, which the plugin pin moves to at the release.
 - P248: The core links of the documents and the focus check of the keyboard test follow core: the test waits on `core.settings-tab` for the open and closed states, and the document links name core on GitHub.
