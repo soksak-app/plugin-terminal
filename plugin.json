@@ -75,6 +75,7 @@
     "ink": "--fg"
   },
   "maker": "soksak",
+  "categories": ["terminal"],
   "settings": [
     {
       "id": "terminal",

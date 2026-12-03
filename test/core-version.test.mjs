@@ -25,7 +25,7 @@ test("the package declares the range of core 0.0.61 (P116, P233, P251)", { timeo
 // The application resolves @soksak/plugin-api through the import map of the page, so the page uses no plugin API release and the
 // page tests resolve it to the fixtures of this repository (P144). The one declaration of the plugin API is the devDependency of the
 // manifest check, the published plugin API release of the lowest core that engines.soksak admits (P157).
-const PLUGIN_API_RELEASE = "https://github.com/soksak-app/core/releases/download/v0.0.51/soksak-plugin-api-0.0.51.tgz";
+const PLUGIN_API_RELEASE = "https://github.com/soksak-app/core/releases/download/v0.0.61/soksak-plugin-api-0.0.61.tgz";
 test("the package declares the plugin API only as the release of the lowest admitted core for the manifest check (P157)", { timeout: 1000 }, () => {
   const declared = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "bundledDependencies"]
     .flatMap((field) => Object.entries(pkg[field] ?? {}).filter(([name]) => name.startsWith("@soksak/plugin-api")).map(([name, value]) => [field, name, value]));

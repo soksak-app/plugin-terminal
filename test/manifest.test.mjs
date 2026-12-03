@@ -167,6 +167,11 @@ test("the tabs name the status terminal.program-state as their program state (P2
   assert.equal(manifest.surface.program, "terminal.program-state");
 });
 
+// A plugin that requires a terminal names the category, and core lists this plugin among its providers (core docs/spec/plugins.md#plugin-categories, P238).
+test("the plugin declares the plugin category terminal (P238)", { timeout: 1000 }, () => {
+  assert.deepEqual(manifest.categories, ["terminal"]);
+});
+
 test("the plugin declares owned sessions, which its tabs attach to (P210-2)", { timeout: 1000 }, () => {
   assert.equal(manifest.sessions, true);
 });
