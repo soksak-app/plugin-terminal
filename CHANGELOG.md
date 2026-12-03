@@ -1,5 +1,6 @@
 # Changelog
 
+- P253: The version is 0.0.62, and the `engines.soksak` range is `^0.0.63`, the first core release whose sok installs the parameter that `terminal.session.stage` marks secret.
 - P238: `plugin.json` declares the plugin category `terminal`, and the plugin API and window check pins name core 0.0.61.
 - P252: The version is 0.0.61 and requires core 0.0.61 (P251). It releases the completed IDs P116, P157-1, P170, P173, P227, P239, P240, P241, P242, P243, P245, P246, P248, P249, P250 and P251.
 - P251: `engines.soksak` is `^0.0.61`, the first core release that reads the `maker` member of `plugin.json`; core 0.0.60 refuses an unknown member. The compatibility documents and the core-version test state the range. The pins of `@soksak/plugin-api` and `@soksak/window-check` stay at 0.0.51 until core 0.0.61 is published (P238).

@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P253: version은 0.0.62이고, `engines.soksak` 범위는 `terminal.session.stage`가 secret으로 단 parameter를 sok이 설치하는 첫 core release인 `^0.0.63`이다.
 - P238: `plugin.json`이 plugin category `terminal`을 선언하고, plugin API와 window check pin이 core 0.0.61을 가리킨다.
 - P252: version은 0.0.61이며 core 0.0.61(P251)을 요구한다. 완료된 ID P116, P157-1, P170, P173, P227, P239, P240, P241, P242, P243, P245, P246, P248, P249, P250, P251을 release한다.
 - P251: `engines.soksak`은 `^0.0.61`이다. 이는 `plugin.json`의 `maker` member를 읽는 첫 core release이며, core 0.0.60은 알 수 없는 member를 거절한다. 호환성 문서와 core-version 시험이 이 범위를 기술한다. `@soksak/plugin-api`와 `@soksak/window-check`의 pin은 core 0.0.61이 공개될 때까지 0.0.51에 머문다(P238).

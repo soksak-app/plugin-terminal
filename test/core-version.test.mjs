@@ -15,17 +15,18 @@ test("the core compatibility documents state the engines.soksak that the package
 
 // Core 0.0.39 and earlier accept only the exposes kinds status, commands and dom, so they refuse the exposes.element of
 // plugin.json; 0.0.40 is the core release of F502-13 (F502-13-1), the first core release that accepts it (P116). The package
-// declares 0.0.61, the first core release that reads the maker member of plugin.json (core F1217-9-2-1, P251); core 0.0.60 refuses
-// a manifest member that its table does not list. Earlier, 0.0.51 was the first core release that accepts the directory and the
+// declares 0.0.63, the first core release whose sok installs a command parameter that the schema marks secret, which
+// terminal.session.stage declares (core F1786, P253); sok of core 0.0.61 and 0.0.62 refuses it with unknown field secret. Core 0.0.61
+// is the first core release that reads the maker member of plugin.json (core F1217-9-2-1, P251). Earlier, 0.0.51 was the first core release that accepts the directory and the
 // params of the background declaration (core F1134, P233).
-test("the package declares the range of core 0.0.61 (P116, P233, P251)", { timeout: 1000 }, () => {
-  assert.equal(pkg.engines.soksak, "^0.0.61");
+test("the package declares the range of core 0.0.63 (P116, P233, P251, P253)", { timeout: 1000 }, () => {
+  assert.equal(pkg.engines.soksak, "^0.0.63");
 });
 
 // The application resolves @soksak/plugin-api through the import map of the page, so the page uses no plugin API release and the
 // page tests resolve it to the fixtures of this repository (P144). The one declaration of the plugin API is the devDependency of the
 // manifest check, the published plugin API release of the lowest core that engines.soksak admits (P157).
-const PLUGIN_API_RELEASE = "https://github.com/soksak-app/core/releases/download/v0.0.61/soksak-plugin-api-0.0.61.tgz";
+const PLUGIN_API_RELEASE = "https://github.com/soksak-app/core/releases/download/v0.0.63/soksak-plugin-api-0.0.63.tgz";
 test("the package declares the plugin API only as the release of the lowest admitted core for the manifest check (P157)", { timeout: 1000 }, () => {
   const declared = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "bundledDependencies"]
     .flatMap((field) => Object.entries(pkg[field] ?? {}).filter(([name]) => name.startsWith("@soksak/plugin-api")).map(([name, value]) => [field, name, value]));
