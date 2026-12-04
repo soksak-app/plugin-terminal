@@ -1,5 +1,7 @@
 # 변경 기록
 
+- P255: version은 0.0.63이다. 완료된 ID P254를 release하고, 0.0.62처럼 core 0.0.63을 요구한다.
+- P254: `terminal.action.set {tab, id, label, command, params?}`, `terminal.action.clear {tab, id}`, `terminal.action.run {tab, id}`가 다른 plugin이 terminal 탭에 건 동작을 가지며, 동작은 terminal 위 overlay `actions`에 element `terminal.action`의 버튼으로 보인다. 누름은 view 호출로 부른 명령을 params와 탭으로 실행한다. 동작의 owner는 명령 이름의 owner이며, `core.plugins`가 owner를 loaded로 더 나열하지 않으면 탭은 그 owner의 동작을 없앤다([탭 동작](docs/spec/tab-actions.ko.md)).
 - P253: version은 0.0.62이고, `engines.soksak` 범위는 `terminal.session.stage`가 secret으로 단 parameter를 sok이 설치하는 첫 core release인 `^0.0.63`이다.
 - P238: `plugin.json`이 plugin category `terminal`을 선언하고, plugin API와 window check pin이 core 0.0.61을 가리킨다.
 - P252: version은 0.0.61이며 core 0.0.61(P251)을 요구한다. 완료된 ID P116, P157-1, P170, P173, P227, P239, P240, P241, P242, P243, P245, P246, P248, P249, P250, P251을 release한다.

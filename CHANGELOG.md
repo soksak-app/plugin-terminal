@@ -1,5 +1,7 @@
 # Changelog
 
+- P255: The version is 0.0.63. It releases the completed ID P254 and requires core 0.0.63, as 0.0.62 does.
+- P254: `terminal.action.set {tab, id, label, command, params?}`, `terminal.action.clear {tab, id}` and `terminal.action.run {tab, id}` hold the actions that other plugins set on a terminal tab, shown as buttons of the element `terminal.action` in the overlay `actions` over the terminal. A press runs the named command with its params and the tab through the view call; the owner of an action is the owner of its command name, and the tab drops the actions of an owner that `core.plugins` no longer lists as loaded ([tab actions](docs/spec/tab-actions.md)).
 - P253: The version is 0.0.62, and the `engines.soksak` range is `^0.0.63`, the first core release whose sok installs the parameter that `terminal.session.stage` marks secret.
 - P238: `plugin.json` declares the plugin category `terminal`, and the plugin API and window check pins name core 0.0.61.
 - P252: The version is 0.0.61 and requires core 0.0.61 (P251). It releases the completed IDs P116, P157-1, P170, P173, P227, P239, P240, P241, P242, P243, P245, P246, P248, P249, P250 and P251.
