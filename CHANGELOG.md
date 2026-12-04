@@ -1,5 +1,6 @@
 # Changelog
 
+- P257: The version is 0.0.64. It releases the completed ID P256 and requires core 0.0.63, as 0.0.63 does.
 - P256: A press of a tab action is published, not called. `terminal.action.set {tab, id, label, owner}` names the owner plugin instead of a command and params, and `terminal.action.run {tab, id}` records the press `{tab, id, owner, seq, at}` in the new status `terminal.actions` `{actions, presses, sequence}`, which keeps the last 32 presses with sequence numbers without gaps; the owner follows the status and reacts. The tab drops the actions of an owner that `core.plugins` no longer lists as loaded ([tab actions](docs/spec/tab-actions.md)).
 - P255: The version is 0.0.63. It releases the completed ID P254 and requires core 0.0.63, as 0.0.62 does.
 - P254: `terminal.action.set {tab, id, label, command, params?}`, `terminal.action.clear {tab, id}` and `terminal.action.run {tab, id}` hold the actions that other plugins set on a terminal tab, shown as buttons of the element `terminal.action` in the overlay `actions` over the terminal. A press runs the named command with its params and the tab through the view call; the owner of an action is the owner of its command name, and the tab drops the actions of an owner that `core.plugins` no longer lists as loaded ([tab actions](docs/spec/tab-actions.md)).

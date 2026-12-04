@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P257: version은 0.0.64이다. 완료된 ID P256을 release하고, 0.0.63처럼 core 0.0.63을 요구한다.
 - P256: 탭 동작의 누름은 부르지 않고 게시한다. `terminal.action.set {tab, id, label, owner}`는 명령과 params 대신 owner plugin을 부르고, `terminal.action.run {tab, id}`는 누름 `{tab, id, owner, seq, at}`를 새 status `terminal.actions` `{actions, presses, sequence}`에 기록한다. 그 status는 빈틈 없는 순번으로 마지막 누름 32개를 가지며, owner는 그것을 따라가 반응한다. `core.plugins`가 owner를 loaded로 더 나열하지 않으면 탭은 그 owner의 동작을 없앤다([탭 동작](docs/spec/tab-actions.ko.md)).
 - P255: version은 0.0.63이다. 완료된 ID P254를 release하고, 0.0.62처럼 core 0.0.63을 요구한다.
 - P254: `terminal.action.set {tab, id, label, command, params?}`, `terminal.action.clear {tab, id}`, `terminal.action.run {tab, id}`가 다른 plugin이 terminal 탭에 건 동작을 가지며, 동작은 terminal 위 overlay `actions`에 element `terminal.action`의 버튼으로 보인다. 누름은 view 호출로 부른 명령을 params와 탭으로 실행한다. 동작의 owner는 명령 이름의 owner이며, `core.plugins`가 owner를 loaded로 더 나열하지 않으면 탭은 그 owner의 동작을 없앤다([탭 동작](docs/spec/tab-actions.ko.md)).
