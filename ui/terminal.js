@@ -2946,6 +2946,20 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       });
       if (resolveError("view")) changed("session");
       followScreen();
+    } else if (body.event === "alternate") {
+      // The screen that the engine shows, which the sidecar sends after the output that changed it and before each full screen,
+      // also while the region draws no frame (docs/spec/vt-core.md#alternate-state of the sidecar), so the state follows the
+      // engine and not only the last drawn frame.
+      const { active, history: kept, dropped: shed } = body;
+      if (typeof active !== "boolean" || !isCount(kept) || !isCount(shed)) {
+        reportInputError(`invalid alternate from sidecar: ${JSON.stringify({ active, history: kept, dropped: shed })}`, "alternate");
+        return;
+      }
+      if (active !== session.alternate.active || kept !== session.alternate.history || shed !== session.alternate.dropped) {
+        session = { ...session, alternate: { active, history: kept, dropped: shed } };
+        changed("session");
+      }
+      if (resolveError("alternate")) changed("session");
     } else if (body.event === "processes") {
       // The process list, which the sidecar reads after each output and at each event of the members of its jobs, and sends when
       // it changes; a failed read leaves the list unknown and is shown.

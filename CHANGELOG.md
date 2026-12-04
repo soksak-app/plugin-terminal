@@ -1,5 +1,6 @@
 # Changelog
 
+- P261: `alternate` of `terminal.session` follows the screen that the engine shows also while the region of the tab draws no frame: the page applies the `alternate` event that the sidecar sends after each output that changes it, and requires `@soksak/sidecar-vt-alacritty` `^0.0.53`. A tab of claude or codex in a covered window or a hidden tab reported `active: false` before.
 - P260: The tests and the records call a stand-in of a test a mock, as the helpers `createMockSidecar`, `mockExpose` and `MockResizeObserver` do, and `test/vocabulary.test.mjs` fails when a tracked file names or holds another word for it. No shipped file changes.
 - P259: The version is 0.0.65. It releases the completed ID P258 and requires core 0.0.63, as 0.0.64 does.
 - P258: The plain text of `terminal.screen.rows` keeps each blank cell as a space at its column, as the rows of `core.session.read` do: a cell without a character reads as a space, the cell of width 0 after a wide character adds nothing, and the blanks at the end of a row are dropped. A row that shows `❯ 1. Apple` read `❯1.Apple` before.
