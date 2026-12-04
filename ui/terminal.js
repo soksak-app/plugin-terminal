@@ -531,8 +531,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   project = null,
   // 링크 열기(docs/spec/plugins.md#opening-links).
   links = null,
-  // The actions of the tab (docs/spec/tab-actions.md): {bar, call}, the element that holds the buttons and the command call of the
-  // view. Without it the terminal registers no action entry.
+  // The actions of the tab (docs/spec/tab-actions.md): {bar}, the element that holds the buttons. Without it the terminal registers
+  // no action entry.
   actions = null,
   // 이 표면의 실제 글자 배율(docs/spec/text-size.md). Required.
   textSize,
@@ -3417,15 +3417,14 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     await expose.command("terminal.drop", dropFiles);
     // The actions that other plugins set on this tab (docs/spec/tab-actions.md).
     if (actions) {
-      tabActions = createTerminalActions({ tab: id, bar: actions.bar, call: actions.call, status: runtime.status,
-        // A press runs terminal.action.run, which shows the failure of its command itself.
-        bind: (button, params) => expose.bind(button, "terminal.action.run", params, { failed: () => {} }),
-        failed: (text) => setError("action", text),
-        succeeded: () => { if (resolveError("action")) changed("session"); } });
+      tabActions = createTerminalActions({ tab: id, bar: actions.bar, status: runtime.status,
+        // A press runs terminal.action.run, which only records the press, so its one refusal is an action that a clear removed.
+        bind: (button, params) => expose.bind(button, "terminal.action.run", params, { failed: () => {} }) });
       await Promise.all([
         expose.command("terminal.action.set", tabActions.set),
         expose.command("terminal.action.clear", tabActions.clear),
         expose.command("terminal.action.run", tabActions.run),
+        expose.status("terminal.actions", tabActions.read, tabActions.watch),
         expose.element("terminal.action", tabActions.elements),
       ]);
     }

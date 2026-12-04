@@ -87,12 +87,7 @@ export function createViewContext({ bridge, start, report, closing, diagnostics 
         },
         links: { open: (url) => calls.request("runtime.links.open", url) },
         // The view call of a command on a surface (core docs/spec/native-surfaces.md#view-surfaces).
-        // call is the view call of an exposed command by its name, which core routes by the owner of the name; a tab action runs
-        // its command through it (docs/spec/tab-actions.md).
-        command: {
-          run: (name, params, surface) => calls.request("runtime.command.run", { name, params, surface }),
-          call: (name, params) => calls.request(name, params),
-        },
+        command: { run: (name, params, surface) => calls.request("runtime.command.run", { name, params, surface }) },
         clipboard: runtime.clipboard,
         // The page follows core.grid through the status watch of the view runtime (core docs/spec/messaging.md#injected-message).
         status: runtime.status,

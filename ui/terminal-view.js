@@ -72,7 +72,7 @@ export async function mount(root, context) {
       expose: context.exposure, window, theme: context.runtime.theme, settings: context.runtime.settings,
       textSize: context.runtime.textSize, tab: context.tab, origin: context.origin, project: context.project,
       links: context.runtime.links,
-      actions: { bar: actionBar, call: context.runtime.command.call },
+      actions: { bar: actionBar },
       reportSurfaceError: (error) => context.status.report("error", error),
       diagnostics: context.diagnostics,
       clipboard: context.runtime.clipboard,

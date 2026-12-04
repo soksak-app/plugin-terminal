@@ -1503,6 +1503,61 @@
             }
           }
         }
+      },
+      {
+        "name": "terminal.actions",
+        "description": "The actions of the terminal tab and the presses of their buttons (docs/spec/tab-actions.md): actions lists {id, label, owner} in the order of the first set of each id; presses lists the last 32 presses, the oldest first, each {tab, id, owner, seq, at} with the sequence number seq from 1 without gaps and at in milliseconds since the epoch; sequence is the seq of the last press, 0 before the first. A press runs terminal.action.run and calls no command: the owner follows this status of the tab and reacts to each press whose seq is above the last it handled, so a press is not lost when the watch delivers only the newest value.",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "actions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "label", "owner"]
+              }
+            },
+            "presses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tab": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "at": {
+                    "type": "number"
+                  }
+                },
+                "required": ["tab", "id", "owner", "seq", "at"]
+              }
+            },
+            "sequence": {
+              "type": "integer"
+            }
+          },
+          "required": ["actions", "presses", "sequence"]
+        }
       }
     ],
     "commands": [
@@ -2154,7 +2209,7 @@
       },
       {
         "name": "terminal.action.set",
-        "description": "Sets the action id on the terminal tab tab, shown as a button labelled label over the terminal; a press of the button runs terminal.action.run, which runs the exposed command command with params and the member tab. id is 1 to 64 lowercase letters, digits, dots or hyphens, label is 1 to 40 characters, and params is an object without tab; a set of an id that the tab holds replaces its label, command and params, and a tab holds at most 8 actions. The owner of the action is the owner of command, and the tab drops the actions of an owner when core.plugins no longer lists it as loaded (docs/spec/tab-actions.md).",
+        "description": "Sets the action id on the terminal tab tab, shown as a button labelled label over the terminal, for the plugin owner, which follows the presses in the status terminal.actions; a press of the button runs terminal.action.run, which records the press and calls no command. id is 1 to 64 lowercase letters, digits, dots or hyphens, label is 1 to 40 characters, and owner is the id of a plugin that core.plugins lists as loaded; a set of an id that the tab holds replaces its label and owner, and a tab holds at most 8 actions. The tab drops the actions of an owner when core.plugins no longer lists it as loaded (docs/spec/tab-actions.md).",
         "params": {
           "type": "object",
           "properties": {
@@ -2167,14 +2222,11 @@
             "label": {
               "type": "string"
             },
-            "command": {
+            "owner": {
               "type": "string"
-            },
-            "params": {
-              "type": "object"
             }
           },
-          "required": ["tab", "id", "label", "command"]
+          "required": ["tab", "id", "label", "owner"]
         },
         "result": {
           "type": "null"
@@ -2201,7 +2253,7 @@
       },
       {
         "name": "terminal.action.run",
-        "description": "Runs the action id of the terminal tab tab, as a press of its button does: the exposed command of the action with its params and the member tab, and fails with the error of that command, which the terminal also shows (docs/spec/tab-actions.md).",
+        "description": "Presses the action id of the terminal tab tab, as a press of its button does: records the press {tab, id, owner, seq, at} in the status terminal.actions, where the owner of the action follows it, and answers that press. It calls no command (docs/spec/tab-actions.md).",
         "params": {
           "type": "object",
           "properties": {
@@ -2215,7 +2267,25 @@
           "required": ["tab", "id"]
         },
         "result": {
-          "type": "null"
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "required": ["tab", "id", "owner", "seq", "at"]
         }
       }
     ],
