@@ -28,20 +28,28 @@ export function startValues(windowRef = window) {
   return start;
 }
 
-// 스크롤바는 네이티브 그림 위의 DOM overlay 다. 뷰 오른쪽 가장자리에 놓는다. 네이티브 영역의 조상은 배경을 가질 수
+// 스크롤바는 네이티브 그림 위의 DOM overlay 다. 다른 플러그인이 건 탭 동작의 버튼은 overlay actions 에 놓인다(docs/spec/tab-actions.md). 뷰 오른쪽 가장자리에 놓는다. 네이티브 영역의 조상은 배경을 가질 수
 // 없으므로(docs/spec/surface-composition.md) padding 은 변마다 overlay 띠로 칠한다. 크기는 터미널 설정이 정한다.
 const css = `:host{display:block;height:100%;background:transparent;color:var(--fg);position:relative}#view{position:absolute;inset:0;outline:0;cursor:text}
 #scrollbar{position:absolute;top:0;right:0;bottom:0}#scrollbar[hidden]{display:none}
 .padding{position:absolute}.padding[hidden]{display:none}
-#thumb{position:absolute;left:2px;right:2px;cursor:grab}#thumb[data-dragging]{cursor:grabbing}`;
+#thumb{position:absolute;left:2px;right:2px;cursor:grab}#thumb[data-dragging]{cursor:grabbing}
+#actions{position:absolute;top:6px;right:30px;display:flex;gap:4px;max-width:calc(100% - 36px);flex-wrap:wrap;justify-content:flex-end}
+#actions[hidden]{display:none}
+.action{font:12px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--edge);border-radius:6px;
+padding:1px 8px;cursor:pointer;white-space:nowrap}
+.action:hover{border-color:var(--rail)}.action:focus-visible{outline:2px solid var(--rail);outline-offset:1px}
+.action:disabled{cursor:progress;opacity:.6}`;
 
 /** Mounts the terminal of one view into root: the composition of the declared region and overlays, and the terminal session. */
 export async function mount(root, context) {
   root.innerHTML = `<style>${css}</style><div id="view" data-expose="terminal.view" tabindex="0"></div>` +
     `<div id="scrollbar" hidden><div id="thumb"></div></div>` +
+    `<div id="actions" role="toolbar" aria-label="탭 동작" hidden></div>` +
     ["top", "right", "bottom", "left"].map((side) => `<div id="padding-${side}" class="padding" hidden></div>`).join("");
   const view = root.querySelector("#view");
   const scrollbar = { track: root.querySelector("#scrollbar"), thumb: root.querySelector("#thumb") };
+  const actionBar = root.querySelector("#actions");
   const padding = Object.fromEntries(["top", "right", "bottom", "left"].map((side) => [side, root.querySelector(`#padding-${side}`)]));
   // The terminal creates the composition when its input handler exists, and gives that handler at the creation
   // (core docs/spec/surface-composition.md#page-api).
@@ -51,7 +59,7 @@ export async function mount(root, context) {
   let disposing = null;
   const detachRegions = () => composition === null ? undefined : (disposing ??= composition.dispose());
   const attachImage = async (_view, name, { input }) => {
-    composition = await context.composition.create({ regions: { view }, overlays: { scrollbar: scrollbar.track,
+    composition = await context.composition.create({ regions: { view }, overlays: { scrollbar: scrollbar.track, actions: actionBar,
       "padding-top": padding.top, "padding-right": padding.right, "padding-bottom": padding.bottom, "padding-left": padding.left },
       input: { view: input } });
     return composition.region(name);
@@ -64,6 +72,7 @@ export async function mount(root, context) {
       expose: context.exposure, window, theme: context.runtime.theme, settings: context.runtime.settings,
       textSize: context.runtime.textSize, tab: context.tab, origin: context.origin, project: context.project,
       links: context.runtime.links,
+      actions: { bar: actionBar, call: context.runtime.command.call },
       reportSurfaceError: (error) => context.status.report("error", error),
       diagnostics: context.diagnostics,
       clipboard: context.runtime.clipboard,

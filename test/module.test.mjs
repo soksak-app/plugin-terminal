@@ -43,7 +43,7 @@ test("the view page opens the sidecar session of its surface and registers the d
   assert.equal(created.length, 1, "the page creates its composition once");
   const [elements] = created[0];
   assert.deepEqual(Object.keys(elements.regions), ["view"]);
-  assert.deepEqual(Object.keys(elements.overlays).sort(), ["padding-bottom", "padding-left", "padding-right", "padding-top", "scrollbar"]);
+  assert.deepEqual(Object.keys(elements.overlays).sort(), ["actions", "padding-bottom", "padding-left", "padding-right", "padding-top", "scrollbar"]);
   assert.deepEqual(Object.keys(elements.input), ["view"]);
   assert.equal(typeof elements.input.view, "function", "the region input is handled by the page");
   assert.equal(elements.regions.view, terminalElement(view), "the region is the terminal element");

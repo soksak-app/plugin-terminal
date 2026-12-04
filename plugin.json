@@ -66,7 +66,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "actions"
       ]
     }
   },
@@ -2150,6 +2151,72 @@
         "result": {
           "type": "null"
         }
+      },
+      {
+        "name": "terminal.action.set",
+        "description": "Sets the action id on the terminal tab tab, shown as a button labelled label over the terminal; a press of the button runs terminal.action.run, which runs the exposed command command with params and the member tab. id is 1 to 64 lowercase letters, digits, dots or hyphens, label is 1 to 40 characters, and params is an object without tab; a set of an id that the tab holds replaces its label, command and params, and a tab holds at most 8 actions. The owner of the action is the owner of command, and the tab drops the actions of an owner when core.plugins no longer lists it as loaded (docs/spec/tab-actions.md).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "command": {
+              "type": "string"
+            },
+            "params": {
+              "type": "object"
+            }
+          },
+          "required": ["tab", "id", "label", "command"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "terminal.action.clear",
+        "description": "Removes the action id from the terminal tab tab; an id that the tab does not hold changes nothing (docs/spec/tab-actions.md).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": ["tab", "id"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "terminal.action.run",
+        "description": "Runs the action id of the terminal tab tab, as a press of its button does: the exposed command of the action with its params and the member tab, and fails with the error of that command, which the terminal also shows (docs/spec/tab-actions.md).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": ["tab", "id"]
+        },
+        "result": {
+          "type": "null"
+        }
       }
     ],
     "element": [
@@ -2164,6 +2231,11 @@
       {
         "name": "terminal.scrollbar.thumb",
         "description": "The scrollbar thumb; dragging it moves the viewport."
+      },
+      {
+        "name": "terminal.action",
+        "description": "A button of an action that a plugin set on the tab with terminal.action.set, in the order of the sets; data-action holds the id of the action.",
+        "many": true
       }
     ]
   }

@@ -2,6 +2,7 @@ import { shellQuotePath } from "@soksak/plugin-api";
 import { changeMessage, confirmationLine, firstMessage, isAtRest, isStaleConfirmation, launchOf, rereadRequest } from "./agent-role.js";
 import { applyScreenMessage, screenHash } from "@soksak/plugin-api/screen-hash";
 import { clearOnPageEnd, createSessionHandles } from "./session-handles.js";
+import { createTerminalActions } from "./terminal-actions.js";
 
 // 터미널 표면의 부팅과 동작을 처리한다.
 //
@@ -530,6 +531,9 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   project = null,
   // 링크 열기(docs/spec/plugins.md#opening-links).
   links = null,
+  // The actions of the tab (docs/spec/tab-actions.md): {bar, call}, the element that holds the buttons and the command call of the
+  // view. Without it the terminal registers no action entry.
+  actions = null,
   // 이 표면의 실제 글자 배율(docs/spec/text-size.md). Required.
   textSize,
   // The runtime of the surface, of which the terminal uses the event log (context.runtime.log, core
@@ -3265,6 +3269,9 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
 
   // 사이드카는 세션을 끝낼 때 전송 그림을 놓는다. 영역을 먼저 떼므로 그 전에 보낸 프레임은 뗀 영역에서 stale 로 답하고,
   // 붙은 영역이 놓인 그림을 notFound 로 표시하지 못하는 일이 없다(core docs/spec/plugins.md#surface-module-ownership).
+  // The actions of the tab, which the registration below creates when the page gives the bar.
+  let tabActions = null;
+
   async function endSession() {
     await detachRegions();
     endCopyWaits();
@@ -3408,6 +3415,20 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       return null;
     });
     await expose.command("terminal.drop", dropFiles);
+    // The actions that other plugins set on this tab (docs/spec/tab-actions.md).
+    if (actions) {
+      tabActions = createTerminalActions({ tab: id, bar: actions.bar, call: actions.call, status: runtime.status,
+        // A press runs terminal.action.run, which shows the failure of its command itself.
+        bind: (button, params) => expose.bind(button, "terminal.action.run", params, { failed: () => {} }),
+        failed: (text) => setError("action", text),
+        succeeded: () => { if (resolveError("action")) changed("session"); } });
+      await Promise.all([
+        expose.command("terminal.action.set", tabActions.set),
+        expose.command("terminal.action.clear", tabActions.clear),
+        expose.command("terminal.action.run", tabActions.run),
+        expose.element("terminal.action", tabActions.elements),
+      ]);
+    }
     // 진단 측정: 현재 세션에서 마스터가 쓰고 자식이 아직 읽지 않은 입력 바이트 수와 reader 가 읽은
     // 자식 출력 누적 바이트 수를 한 번의 왕복으로 사이드카에 묻는다.
     // The answer, a failed send, the next request, the sidecar-failure of the surface, a connection event or the close of the view
@@ -3499,6 +3520,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       }
     },
     async dispose() {
+      tabActions?.dispose();
       screenWatchDisposed = true;
       let screenWatchError;
       try { await updateScreenWatch(); } catch (error) {
