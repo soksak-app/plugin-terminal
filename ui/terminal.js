@@ -356,6 +356,13 @@ function alteredScreen(body) {
 
 // The row of the row model for the cells of one screen row: the text, width and link of each cell and its attribute flags by name.
 // A blank cell and the continuation cell of a wide character have no text; a reader counts its width as spaces.
+// The plain text of a row of cells, as the sidecar reads the rows of core.session.read and of terminal.screen.scroll.read: each cell
+// of a width other than 0 gives its character, a cell without a character is a blank and gives a space, the cell of width 0 after
+// a wide character gives nothing, and the blanks at the end of the row are not part of the text.
+function rowText(row) {
+  return row.filter((cell) => cell.width !== 0).map((cell) => cell.ch ?? " ").join("").trimEnd();
+}
+
 function screenRow(cells) {
   return cells.map((cell) => {
     const flags = {};
@@ -2245,8 +2252,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     const confirmVisibleLines = () => {
       if (roleValue === null || roleValue.state !== "pending") return;
       for (const row of screen) {
-        const text = row.map((cell) => cell.ch ?? " ").join("");
-        const fingerprint = confirmationLine(text);
+        const fingerprint = confirmationLine(rowText(row));
         if (fingerprint === null || confirmations.has(fingerprint)) continue;
         confirmations.add(fingerprint);
         confirm(fingerprint);
@@ -3338,8 +3344,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
           throw new Error("terminal.screen.rows requires screen (primary or alternate), from (an integer of at least 0) and count (an integer from 1 to 200)");
         }
         const rows = await rangeRead(screen, from, count);
-        const text = rows.map((row) => row.filter((cell) => cell.width !== 0).map((cell) => cell.ch ?? "").join(""));
-        return { screen, from, count, rows, text };
+        return { screen, from, count, rows, text: rows.map(rowText) };
       }),
       expose.command("terminal.screen.scroll.read", async (params) => {
         if (region === null) throw new Error("Terminal not initialized");
