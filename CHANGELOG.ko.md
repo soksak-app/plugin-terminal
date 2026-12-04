@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P259: version은 0.0.65이다. 완료된 ID P258을 release하고, 0.0.64처럼 core 0.0.63을 요구한다.
 - P258: `terminal.screen.rows`의 평문은 `core.session.read`의 행처럼 빈 셀마다 제 열에 공백을 둔다. 글자가 없는 셀은 공백으로 읽히고, 넓은 글자 뒤의 폭 0 셀은 아무것도 더하지 않으며, 행 끝의 빈칸은 빠진다. 전에는 `❯ 1. Apple`을 보이는 행이 `❯1.Apple`로 읽혔다.
 - P257: version은 0.0.64이다. 완료된 ID P256을 release하고, 0.0.63처럼 core 0.0.63을 요구한다.
 - P256: 탭 동작의 누름은 부르지 않고 게시한다. `terminal.action.set {tab, id, label, owner}`는 명령과 params 대신 owner plugin을 부르고, `terminal.action.run {tab, id}`는 누름 `{tab, id, owner, seq, at}`를 새 status `terminal.actions` `{actions, presses, sequence}`에 기록한다. 그 status는 빈틈 없는 순번으로 마지막 누름 32개를 가지며, owner는 그것을 따라가 반응한다. `core.plugins`가 owner를 loaded로 더 나열하지 않으면 탭은 그 owner의 동작을 없앤다([탭 동작](docs/spec/tab-actions.ko.md)).

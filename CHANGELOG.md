@@ -1,5 +1,6 @@
 # Changelog
 
+- P259: The version is 0.0.65. It releases the completed ID P258 and requires core 0.0.63, as 0.0.64 does.
 - P258: The plain text of `terminal.screen.rows` keeps each blank cell as a space at its column, as the rows of `core.session.read` do: a cell without a character reads as a space, the cell of width 0 after a wide character adds nothing, and the blanks at the end of a row are dropped. A row that shows `❯ 1. Apple` read `❯1.Apple` before.
 - P257: The version is 0.0.64. It releases the completed ID P256 and requires core 0.0.63, as 0.0.63 does.
 - P256: A press of a tab action is published, not called. `terminal.action.set {tab, id, label, owner}` names the owner plugin instead of a command and params, and `terminal.action.run {tab, id}` records the press `{tab, id, owner, seq, at}` in the new status `terminal.actions` `{actions, presses, sequence}`, which keeps the last 32 presses with sequence numbers without gaps; the owner follows the status and reacts. The tab drops the actions of an owner that `core.plugins` no longer lists as loaded ([tab actions](docs/spec/tab-actions.md)).
