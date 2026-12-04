@@ -1,4 +1,4 @@
-// Unit checks of the content reader of the terminal view (e2e/view-content.mjs) over a fake session.
+// Unit checks of the content reader of the terminal view (e2e/view-content.mjs) over a mock session.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { terminalContentCase, terminalContentProof } from "../view-content.mjs";
