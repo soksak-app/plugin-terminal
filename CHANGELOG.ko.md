@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P262: version은 0.0.66이다. 완료된 ID P261을 release하고, VT sidecar 0.0.53을 요구하며, 0.0.65처럼 core 0.0.63을 요구한다.
 - P261: `terminal.session`의 `alternate`는 탭의 영역이 frame을 그리지 않는 동안에도 엔진이 보이는 화면을 따른다. 페이지는 사이드카가 상태를 바꾸는 출력마다 보내는 `alternate` 이벤트를 적용하고, `@soksak/sidecar-vt-alacritty` `^0.0.53`을 요구한다. 전에는 가려진 창이나 숨은 탭의 claude나 codex 탭이 `active: false`를 보고했다.
 - P260: 시험과 기록은 helper `createMockSidecar`, `mockExpose`, `MockResizeObserver`처럼 시험의 대역을 mock이라 부르고, 추적되는 파일이 그 대역을 다른 단어로 이름 짓거나 가지면 `test/vocabulary.test.mjs`가 실패한다. 출하되는 파일은 바뀌지 않는다.
 - P259: version은 0.0.65이다. 완료된 ID P258을 release하고, 0.0.64처럼 core 0.0.63을 요구한다.
