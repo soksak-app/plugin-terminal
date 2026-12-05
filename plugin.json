@@ -1613,6 +1613,33 @@
         }
       },
       {
+        "name": "terminal.session.restart",
+        "description": "Starts a new session in this tab whose session ended, in the same tab. A tab of its own session takes the launch program, args and directory: the program with its arguments, or without program the shell of the setting shell, in the directory, or without directory in the directory of the origin rule; the launch is checked as a tab start checks it, and a role of the tab is cleared and set again with core.tab.role, so the new program receives the first message and confirms the role. A tab of an owned session takes session, an open owned session that it shows from then on. The members of the call become those of the tab parameters, so a restore of the tab starts the same session. Answers when the new session opens, and is refused with the reason of the sidecar when it does not; refused for a tab whose session has not ended and a deferred tab (docs/spec/tab-launch.md).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "program": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "directory": {
+              "type": "string"
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "terminal.input",
         "description": "Sends the bytes to the terminal session as one input as UTF-8 text and does not add Enter; a program that submits a line must use terminal.submit.",
         "params": {

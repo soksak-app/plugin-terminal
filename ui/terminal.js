@@ -869,6 +869,18 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
 
   // 세션이 생겼는지 추적한다. 래스터 크기는 페이지가 아니라 호스트 configure가 정한다.
   let sessionOpen = false;
+  // True while terminal.session.restart replaces the ended session of the tab (docs/spec/tab-launch.md).
+  let restarting = false;
+  // The wait of terminal.session.restart for the new session: {resolve, reject}, settled by the first event that opens the session or
+  // that tells that it does not open, or null.
+  let restartWait = null;
+  const settleRestart = (error = null) => {
+    const wait = restartWait;
+    restartWait = null;
+    if (wait === null) return;
+    if (error === null) wait.resolve();
+    else wait.reject(error instanceof Error ? error : new Error(String(error)));
+  };
   // Why no event will open the session: the open failed, or the connection failed. Null while a session is open or on its way.
   let sessionFailure = null;
   let nativeFocused = false;
@@ -1235,6 +1247,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     : Promise.reject(new SessionFailure(sessionFailure)));
 
   const failSession = (reason) => {
+    settleRestart(reason);
     sessionFailure = reason;
     const pending = inputQueue.splice(0);
     for (const item of pending) {
@@ -1280,6 +1293,25 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     refusedInputs += held.length;
   };
 
+  // The answers of the sidecar for a surface whose session ended while no page showed it, which sends no exit event to this page: the
+  // first for a page that starts again in the same run of the service, such as a reload of the view, and the second for the page of a
+  // window that starts again while the service stays (docs/spec/tab-launch.md#ended-sessions).
+  const isEndedAnswer = (error) => error === `surface ${id} has no live session: its surface actor has ended`
+    || error === "persistent surface actor closed before reconnect";
+  // The session has ended: the error of the earlier answers of the same end is resolved, and a restart that waits for its new session
+  // is refused with the answer.
+  const endByAnswer = (error) => {
+    settleRestart(error);
+    if (!session.exited) {
+      discardUnanswered("session-ended");
+      session = { ...session, exited: true, inputHeld: null };
+      runtime.log.info("session.ended.answer", {});
+    }
+    resolveError("sidecar");
+    resolveError("messages");
+    changed("session");
+  };
+
   // Ends the owned session that the tab shows: the sidecar closed its surface with the session, so the tab sends no request again.
   // Input that waited for the session is refused with the end, which the error display of the tab shows.
   const endOwnedSession = () => {
@@ -1318,6 +1350,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     readProgram();
   };
   const openSessionGate = (event) => {
+    settleRestart();
     const opening = !sessionOpen;
     sessionOpen = true;
     sessionFailure = null;
@@ -1381,24 +1414,27 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // The region takes the first responder as soon as it shows, before the creation of its composition answers, so its input
   // handler is the input of that creation (core docs/spec/native-surfaces.md#image-regions): each event reaches the handler in
   // its dispatch from the attachment of the region, and nothing holds one. The region refuses on("input").
-  region = await attachImage(view, "view", { input: traced("input", receiveInput) });
-  if (!region) throw new Error("Failed to attach image region");
-
-  onRegion("error", (event) => {
-    const message = `native image: ${event.reason}`;
-    setError("native image", message);
-  });
-
   // Edit 메뉴 동작은 선언된 명령을 레지스트리로 실행한다(docs/spec/terminal-runtime.md).
   const ACTIONS = { paste: "terminal.paste", copy: "terminal.copy" };
-  onRegion("action", async (event) => {
-    const command = ACTIONS[event?.name];
-    if (!command) {
-      reportInputError(new Error(`unknown native action: ${String(event?.name)}`));
-      return;
-    }
-    await observeInput(Promise.resolve().then(() => expose.run(command, {})));
-  });
+  // Attaches the image region with its handlers: at the start of the view, and again for the session that a restart opens, whose
+  // surface receives the configuration of the region only from its attachment (docs/spec/tab-launch.md).
+  const attachRegion = async () => {
+    region = await attachImage(view, "view", { input: traced("input", receiveInput) });
+    if (!region) throw new Error("Failed to attach image region");
+    onRegion("error", (event) => {
+      const message = `native image: ${event.reason}`;
+      setError("native image", message);
+    });
+    onRegion("action", async (event) => {
+      const command = ACTIONS[event?.name];
+      if (!command) {
+        reportInputError(new Error(`unknown native action: ${String(event?.name)}`));
+        return;
+      }
+      await observeInput(Promise.resolve().then(() => expose.run(command, {})));
+    });
+  };
+  await attachRegion();
 
   // 네이티브 포커스를 받은 뒤 DOM 기본 동작이 키보드 소유권을 되찾지 않게 한다.
   const preventDefaultFocus = (event) => event.preventDefault();
@@ -1753,22 +1789,32 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // and they leave the memory when the surface closes or the page unloads. Null until terminal.session.start redeems a handle.
   let startedEnv = null;
   closing.addEventListener("abort", () => { startedEnv = null; }, { once: true });
+  closing.addEventListener("abort", () => settleRestart("the tab closed before its new session opened"), { once: true });
   window.addEventListener("pagehide", () => { startedEnv = null; }, { once: true });
-  const launch = launchOf(tab.params);
+  // The launch of the session of the tab: its start parameters, which terminal.session.restart replaces for the next session of a tab
+  // whose session ended (docs/spec/tab-launch.md).
+  let launch = launchOf(tab.params);
   // A tab whose start parameters name an owned session shows that session and opens none of its own (docs/spec/owned-sessions.md#tab-attachment).
-  const ownedSession = tab.params?.session ?? null;
+  let ownedSession = tab.params?.session ?? null;
+  // Whether a value of core.sessions listed the owned session that the tab shows; a value that no longer lists it ends it.
+  let ownedListed = false;
   if (ownedSession !== null && (typeof ownedSession !== "string" || ownedSession.length === 0)) {
     throw new Error("tab session must be a non-empty text");
   }
   if (ownedSession !== null && (launch.program !== null || launch.role !== null || launch.deferred)) {
     throw new Error("tab session excludes program, role and deferred");
   }
-  const shell = launch.program === null && ownedSession === null ? settings.read().shell : null;
-  if (launch.program === null && ownedSession === null && (typeof shell !== "string" || shell.length === 0)) {
-    throw new Error("terminal shell setting is missing");
-  }
+  // The shell of a launch without a program, from the shell setting, which no other shell replaces.
+  const shellOf = (next) => {
+    if (next.program !== null || ownedSession !== null) return null;
+    const value = settings.read().shell;
+    if (typeof value !== "string" || value.length === 0) throw new Error("terminal shell setting is missing");
+    return value;
+  };
+  const shell = shellOf(launch);
   // The log and the status of the session show the program and its arguments and the count of the variables, never their values.
-  const shownTarget = launch.program === null ? { shell } : { program: launch.program, args: launch.args };
+  const targetOf = (next, nextShell) => (next.program === null ? { shell: nextShell } : { program: next.program, args: next.args });
+  let shownTarget = targetOf(launch, shell);
   // The tab parameter `directory` names the directory that the session starts in (docs/spec/tab-directory.md). It is refused, with no session,
   // when it is not an absolute path, and without it the start follows the origin rule below.
   const paramDirectory = tab.params?.directory ?? null;
@@ -1778,7 +1824,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // 터미널에서 쪼갠 터미널은 그 터미널이 마지막으로 알린 디렉터리에서, 아니면 프로젝트 루트에서 시작한다.
   // 프로젝트가 없는 창에서는 홈 디렉터리에서 시작한다(docs/spec/terminal-runtime.md).
   // default: 분할 출처에 디렉터리가 없으면 프로젝트 루트, 프로젝트도 없으면 홈 디렉터리에서 연다.
-  const directory = paramDirectory ?? origin.directory ?? project?.root ?? null;
+  const directoryOf = (value) => value ?? origin.directory ?? project?.root ?? null;
+  let directory = directoryOf(paramDirectory);
   // 카드 발은 작업 디렉터리를 보인다. 홈 디렉터리에서 시작하면 셸이 알릴 때까지 경로를 모른다.
   if (directory !== null) tab.footer(directory);
   // 서비스가 교체되어 새 셸을 열 때는 셸이 마지막으로 알린 디렉터리에서 시작해 사람이 이어서 쓴다. 다른 컴퓨터의
@@ -2011,6 +2058,10 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       const held = unanswered.find((item) => item.cids.includes(cid));
       if (held !== undefined) forgetInput(held);
       entry.resolve(body);
+    } else if (isEndedAnswer(body.error)) {
+      // A request of the messages of a surface whose session ended is no error of the tab: the session has ended.
+      endByAnswer(body.error);
+      entry.reject(new DOMException(`${entry.name}: the session of the tab has ended`, "AbortError"));
     } else if (typeof body.error === "string") entry.reject(new Error(`${entry.name}: ${body.error}: ${body.reason}`));
     else entry.resolve(body);
     return true;
@@ -2401,6 +2452,15 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     closing.addEventListener("abort", stopRole, { once: true });
     return {
       review,
+      // The role of the tab, the identifier of its status, or null without a role.
+      role: () => roleValue?.role ?? null,
+      // A new program starts in the tab: the start message of the next generation is its first message again
+      // (core docs/spec/agent-roles.md#resume).
+      relaunch() {
+        announced = null;
+        roleOutbox = [];
+        confirmations = new Set();
+      },
       // A registration other than the one before starts its own seq, so the waiting messages and the last decision end with it.
       attach(folder, registration) {
         if (registration !== attached) {
@@ -2762,6 +2822,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
         registerMessages();
       } else {
         const reason = typeof body.reason === "string" && body.reason.length > 0 ? `: ${body.reason}` : "";
+        settleRestart(`the sidecar connection ended${reason}`);
         // The sidecar sends no held:false for a connection that ended, so the held input is cleared here.
         session = { ...session, inputHeld: null };
         setError("sidecar", `sidecar connection failed${reason}`);
@@ -3193,6 +3254,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       const message = `session open failed: ${body.reason}`;
       setError("open", message);
       failSession(message);
+    } else if (isEndedAnswer(body.error)) {
+      endByAnswer(body.error);
     } else if (body.error === "Session not open" && body.request !== undefined && !session.exited) {
       requeueRefused(body.request);
     } else if (body.error) {
@@ -3216,12 +3279,11 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // The owned session ends without an event on the surface of its tab: core removes the session from core.sessions at its end
   // (docs/spec/plugins.md#owned-sessions). The page marks the session ended when a value that listed it no longer lists it.
   if (ownedSession !== null) {
-    let listed = false;
     const stopSessions = runtime.status.watch("core.sessions", (value) => {
       if (!Array.isArray(value)) return;
       if (value.some((item) => item?.session === ownedSession)) {
-        listed = true;
-      } else if (listed) {
+        ownedListed = true;
+      } else if (ownedListed) {
         endOwnedSession();
       }
     });
@@ -3410,6 +3472,83 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       if (startedEnv !== null) throw new Error("session already started");
       startedEnv = sessionHandles.redeem(handle);
       rerunBootstrap().catch((error) => reportInputError(error));
+    });
+    // Starts a new session with a launch in this tab whose session ended (docs/spec/tab-launch.md). The surface of the ended session
+    // holds no session that an open could start, so the page closes it and attaches its region again, whose attachment configures the
+    // surface of the new session; the tab parameters name the new launch, so a restore of the tab starts it as well.
+    await expose.command("terminal.session.restart", async (params = {}) => {
+      if (params === null || typeof params !== "object" || Array.isArray(params)) throw new Error("terminal.session.restart takes an object");
+      const owned = ownedSession !== null;
+      const members = owned ? ["session"] : ["program", "args", "directory"];
+      const extra = Object.keys(params).filter((key) => !members.includes(key));
+      if (extra.length > 0) {
+        throw new Error(`terminal.session.restart of a tab ${owned ? "that shows an owned session takes session" : "takes program, args and directory"}, not ${extra.join(", ")}`);
+      }
+      if (launch.deferred) throw new Error("a deferred tab starts its session with terminal.session.start");
+      if (!session.exited) throw new Error("the session of this tab has not ended");
+      if (restarting) throw new Error("the session of this tab is restarting");
+      let replaced;
+      let next = null;
+      let nextShell = null;
+      let nextDirectory = null;
+      const { program: _program, args: _args, directory: _directory, session: _session, ...kept } = tab.params ?? {};
+      if (owned) {
+        if (typeof params.session !== "string" || params.session.length === 0) throw new Error("tab session must be a non-empty text");
+        replaced = { ...kept, session: params.session };
+      } else {
+        next = launchOf({ program: params.program ?? null, args: params.args ?? null });
+        nextDirectory = params.directory ?? null;
+        if (nextDirectory !== null && !isAbsolutePath(nextDirectory)) throw new Error(`tab directory must be an absolute path: ${nextDirectory}`);
+        nextShell = shellOf(next);
+        replaced = { ...kept,
+          ...(next.program === null ? {} : { program: next.program, args: next.args }),
+          ...(nextDirectory === null ? {} : { directory: nextDirectory }) };
+      }
+      restarting = true;
+      try {
+        await tab.replaceParams(replaced);
+        runtime.log.info("session.restart", owned ? { session: params.session } : { ...targetOf(next, nextShell), directory: nextDirectory });
+        await detachRegions();
+        // The surface of an owned session that ended takes requests again: its close ends what the sidecar holds of it.
+        if (owned) endedSession = null;
+        await terminal.send(id, { operation: "close" });
+        if (owned) {
+          ownedSession = params.session;
+          ownedListed = false;
+          resolveError("session");
+        } else {
+          launch = next;
+          shownTarget = targetOf(next, nextShell);
+          directory = directoryOf(nextDirectory);
+          working = directory;
+          if (directory !== null) tab.footer(directory);
+          // A role of the tab is given to the new program as to a launch: the role is cleared and set again, so its state is pending and
+          // the program receives the first message and confirms the role (core docs/spec/agent-roles.md#resume).
+          const role = messagesDelivery?.role() ?? null;
+          if (role !== null) {
+            messagesDelivery.relaunch();
+            await runtime.command.run("core.tab.role", { tab: id, role: null }, id);
+            await runtime.command.run("core.tab.role", { tab: id, role }, id);
+          }
+        }
+        programTitle = null;
+        sessionOpen = false;
+        sessionFailure = null;
+        screenWatchConnected = true;
+        resolveError("open");
+        resolveError("sidecar");
+        changed("session");
+        // The command answers when the new session opens, or with the reason that it does not open, both told by the sidecar.
+        const opened = new Promise((resolve, reject) => { restartWait = { resolve, reject }; });
+        await attachRegion();
+        await rerunBootstrap();
+        registerMessages();
+        await opened;
+      } finally {
+        restartWait = null;
+        restarting = false;
+      }
+      return null;
     });
     await expose.command("terminal.scrollback.set", async ({ offset } = {}) => {
       if (!Number.isInteger(offset) || offset < 0) throw new Error(`terminal.scrollback.set requires a nonnegative integer offset: ${String(offset)}`);

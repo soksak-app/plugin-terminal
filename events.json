@@ -374,6 +374,49 @@
       },
       "description": "The terminal asks the sidecar to open its session with the shell or the program with its arguments, the count of the variables of its environment and the working directory. The variables are never written."
     },
+    "plugin.terminal.session.restart": {
+      "layer": "plugin",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "shell": {
+            "type": "string"
+          },
+          "program": {
+            "type": "string"
+          },
+          "args": {
+            "type": "array"
+          },
+          "directory": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": []
+      },
+      "description": "terminal.session.restart starts a new session in the tab whose session ended: the shell or the program with its arguments and the directory of the call, null for the directory of the origin rule, or for a tab of an owned session the owned session that the tab shows from then on."
+    },
+    "plugin.terminal.session.ended.answer": {
+      "layer": "plugin",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "description": "The sidecar answered that the surface of the tab holds no live session, because its session ended while no page showed it, and the page marked the session ended."
+    },
     "plugin.terminal.session.handle.expired": {
       "layer": "plugin",
       "class": "lifecycle",

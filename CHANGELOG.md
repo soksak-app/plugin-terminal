@@ -1,5 +1,6 @@
 # Changelog
 
+- P263: `terminal.session.restart {program?, args?, directory?}`, or `{session}` for a tab of an owned session, starts a new session in a tab whose session ended, in the same tab: it names the launch in the tab parameters, closes the ended surface, gives a role of the tab to the new program again and answers when the new session opens ([tab launch](docs/spec/tab-launch.md)). The answers of the sidecar for a surface whose session ended before the page started end the session of the page, which showed them as errors with `exited` false before.
 - P262: The version is 0.0.66. It releases the completed ID P261, requires the VT sidecar 0.0.53 and requires core 0.0.63, as 0.0.65 does.
 - P261: `alternate` of `terminal.session` follows the screen that the engine shows also while the region of the tab draws no frame: the page applies the `alternate` event that the sidecar sends after each output that changes it, and requires `@soksak/sidecar-vt-alacritty` `^0.0.53`. A tab of claude or codex in a covered window or a hidden tab reported `active: false` before.
 - P260: The tests and the records call a stand-in of a test a mock, as the helpers `createMockSidecar`, `mockExpose` and `MockResizeObserver` do, and `test/vocabulary.test.mjs` fails when a tracked file names or holds another word for it. No shipped file changes.

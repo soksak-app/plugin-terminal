@@ -62,6 +62,8 @@ export async function mount(root, context) {
     composition = await context.composition.create({ regions: { view }, overlays: { scrollbar: scrollbar.track, actions: actionBar,
       "padding-top": padding.top, "padding-right": padding.right, "padding-bottom": padding.bottom, "padding-left": padding.left },
       input: { view: input } });
+    // A restart of the session attaches the region again after the earlier composition was disposed (docs/spec/tab-launch.md).
+    disposing = null;
     return composition.region(name);
   };
   const sidecar = context.runtime.sidecar(SIDECAR);

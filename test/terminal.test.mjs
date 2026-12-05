@@ -2922,6 +2922,49 @@ test("an owned session that ends sends no request of its tab, and each later inp
   assert.equal(expose.getStatus("terminal.session").readFn().exited, true, "the session is ended");
 });
 
+// A tab of an owned session that ended shows a new owned session of the same tab with terminal.session.restart {session}: the page
+// names it in the tab parameters, closes the ended surface, attaches its region again and attaches to the new session, and an end of
+// the new session ends it again (docs/spec/tab-launch.md#owned-sessions).
+test("a tab of an owned session that ended shows a new owned session that a restart names", { timeout: 10000 }, async () => {
+  MockResizeObserver.reset();
+  const log = capturedLog();
+  const sessionWatches = new Set();
+  const sessions = (value) => { for (const listener of sessionWatches) listener(value); };
+  const statusWatch = (name, listener) => {
+    assert.equal(name, "core.sessions");
+    sessionWatches.add(listener);
+    return () => sessionWatches.delete(listener);
+  };
+  const sidecar = createMockSidecar({ attach: (body) => ({ session: body.session, attached: true }) });
+  const expose = createMockExpose();
+  const tab = Object.assign(createMockTab(), { params: { session: "owned-1", title: "soul" } });
+  const attachImage = createMockAttachImage();
+  await startTerminal({
+    view: createMockView(), detachRegions: async () => {}, attachImage: attachImage.function, sidecar, expose, tab,
+    settings: { read: () => ({ ...SHELL_SETTINGS.read(), shell: "login" }), on: () => () => {} },
+    runtime: { ...log.runtime, status: { watch: statusWatch } },
+    window: pageWindow({ TextEncoder }),
+  });
+  const restart = expose.getCommand("terminal.session.restart");
+  await assert.rejects(restart({ session: "owned-2" }), /^Error: the session of this tab has not ended$/);
+  sessions([{ session: "owned-1" }]);
+  sessions([]);
+  assert.equal(expose.getStatus("terminal.session").readFn().exited, true);
+  await assert.rejects(restart({ program: "claude" }), /takes session, not program/);
+  const before = sidecar.getMessages().length;
+  assert.equal(await restart({ session: "owned-2" }), null, "the restart answers when the new session is attached");
+  assert.deepEqual(tab.calls.filter(([kind]) => kind === "params"), [["params", { title: "soul", session: "owned-2" }]]);
+  const operations = sidecar.getMessages().slice(before).map(({ body }) => body.operation).filter(Boolean);
+  assert.deepEqual(operations.slice(0, 2), ["close", "attach"], "the ended surface is closed before the new session is attached");
+  assert.deepEqual(sidecar.getMessages().slice(before).find(({ body }) => body.operation === "attach").body, { operation: "attach", session: "owned-2" });
+  assert.equal(expose.getStatus("terminal.session").readFn().exited, false);
+  assert.equal(expose.getStatus("terminal.session").readFn().error ?? null, null, "the end of the earlier session is no longer shown");
+  // The new session ends as the first did.
+  sessions([{ session: "owned-2" }]);
+  sessions([]);
+  assert.equal(expose.getStatus("terminal.session").readFn().exited, true);
+});
+
 // The page-harness forms of the answer fixture: the session state, a reopening, and the input inserts that the page sent.
 const sessionState = (sessionId) => ({ event: "state", sessionId, cols: 100, rows: 50, cellWidth: 8, cellHeight: 16 });
 const openAnsweringSession = async (t) => {
@@ -3823,6 +3866,7 @@ function createMockTab({ reject = false } = {}) {
       calls.push(["notify", text, policy]);
     },
     error: (text) => calls.push(["error", text]),
+    replaceParams: async (params) => { calls.push(["params", params]); },
   };
 }
 
@@ -6110,6 +6154,32 @@ test("a reread request follows each report at rest while the role is pending, an
     roleRecord("role-reread"),
   ], "each role message is one delivery record of its kind, and each reread request is one record");
   assert.deepEqual(t.tabErrors(), [], "a pending role without confirmation shows no error");
+});
+
+// A restart of the session of a tab with a role starts a new program, which has not read the role: the page clears the role and sets
+// it again, so its state is pending and the new program receives the first message again (docs/spec/tab-launch.md#roles).
+test("a restart of a tab with a role gives the role to the new program, which receives the first message again", { timeout: 10000 }, async () => {
+  const t = await deliveryTerminal({ params: { program: "claude", args: [], role: "reviewer" } });
+  t.emit({ event: "program.status.current", records: [], notice: false, sequence: 0 });
+  t.role(roleStatus({ generation: 1, seq: 1 }));
+  await t.sidecar.until(() => t.injected().length === 2);
+  t.role(roleStatus({ generation: 1, state: "ready", seq: 2 }));
+  t.emit({ event: "exit" });
+  const restarted = t.command("terminal.session.restart")({ program: "claude", args: ["--resume", "s-1"] });
+  await settleUntil(() => t.commands.length === 2);
+  assert.deepEqual(t.commands, [
+    { name: "core.tab.role", params: { tab: "test-session", role: null }, surface: "test-session" },
+    { name: "core.tab.role", params: { tab: "test-session", role: "reviewer" }, surface: "test-session" },
+  ], "the role is cleared and set again before the new program opens");
+  // Core answers the clear and the new role with their statuses; the new role is pending, at its first generation again.
+  t.role({ role: null, generation: null, state: null, seq: 3, fingerprint: null, path: null });
+  t.role(roleStatus({ generation: 1, seq: 4 }));
+  await t.sidecar.untilMessage((body) => body.operation === "open" && body.args?.[1] === "s-1");
+  openSession(t.sidecar);
+  await restarted;
+  t.emit({ event: "program.status.current", records: [], notice: false, sequence: 0 });
+  await t.sidecar.until(() => t.injected().length === 4);
+  assert.deepEqual(t.injected().slice(2), [firstMessage(ROLE_FILE_PATH), "Enter"], "the new program receives the first message");
 });
 
 // The screen rows of the page carry the confirmation line of the agent (core docs/spec/agent-roles.md#confirmation).

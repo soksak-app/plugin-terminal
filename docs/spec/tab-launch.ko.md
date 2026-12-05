@@ -1,0 +1,59 @@
+# Tab launch
+
+[English](tab-launch.md)
+
+프로그램이 agent CLI인 terminal tab에는 셸이 없다. agent가 끝나면 tab의 session도 함께 끝나고, 줄을 입력할 프롬프트가 남지 않는다.
+선언된 명령 `terminal.session.restart`는 그런 tab에서 같은 tab으로 새 session을 시작한다. 그래서 tab과 그 card, 그 위에 그려진
+페이지([tab overlays](https://github.com/soksak-app/core/blob/main/docs/spec/plugins.ko.md#탭-오버레이))가 끝난 대화의 재개 같은 새
+session을 따라간다.
+
+## 명령
+
+- 자기 session을 가진 tab의 surface에서 `terminal.session.restart {program?, args?, directory?}`는 launch를 받는다. core의 시작
+  매개변수([start parameters](https://github.com/soksak-app/core/blob/main/docs/spec/agent-roles.ko.md#start-parameters))와
+  [tab directory](tab-directory.ko.md)의 member다. 프로그램과 그 인자, 또는 `program`이 없으면 설정 `shell`의 셸을, `directory`에서,
+  또는 `directory`가 없으면 origin 규칙의 디렉터리에서 시작한다. launch는 tab 시작이 검사하듯 같은 텍스트로 검사한다:
+  `args require program`, `launch program must be a non-empty text`, `launch args must be an array of texts`,
+  `tab directory must be an absolute path: <value>`.
+- 소유 session을 보이는 tab의 surface에서 `terminal.session.restart {session}`은 core의 열린 소유 session `session`을 받고
+  ([owned sessions](owned-sessions.ko.md)), tab은 그때부터 그것을 보인다.
+- 다른 member는 `terminal.session.restart of a tab takes program, args and directory, not <members>`로, 소유 session의 tab이면
+  `... takes session, not <members>`로 거부한다.
+- session이 끝나지 않은 tab은 `the session of this tab has not ended`로, deferred tab은 restart가 호출자가 스테이지한 변수를 갖지
+  않으므로([session environment](session-environment.ko.md)) `a deferred tab starts its session with terminal.session.start`로,
+  restart가 도는 동안의 두 번째 restart는 `the session of this tab is restarting`으로 거부한다. 거부된 restart는 아무것도 바꾸지 않는다.
+
+## 단계
+
+1. page는 view call `tab.params`로 tab parameter의 member `program`, `args`, `directory` 또는 `session`을 호출의 것으로 바꾼다. 호출이
+   빼는 member는 지우고, `title`과 `role` 같은 다른 member는 그대로 둔다. parameter는 restore할 때의 tab의 정체이므로, tab의
+   restore는 같은 session을 시작한다.
+2. region의 composition을 떼고 sidecar에 `close`를 보낸다. 끝난 session의 surface에는 `open`이 시작할 session이 없고, 그 image
+   region은 그 surface에만 configure되었다. close는 sidecar가 그것에 대해 지닌 것을 끝낸다.
+3. role을 가진 tab은 launch처럼 새 프로그램에 role을 준다. 자기 surface에서 `core.tab.role {tab, role: null}`과
+   `core.tab.role {tab, role}`로 role을 지우고 다시 설정하므로, role은 첫 generation의 `pending`이 되고, 새 프로그램은 첫 상태를
+   알릴 때 첫 메시지를 받으며, role을 확인할 때까지 reread 요청이 따른다([agent roles](agent-roles.ko.md)).
+4. region을 다시 붙이고(그 붙임이 새 surface를 configure한다) session의 bootstrap을 돌린다. launch의 `open` 또는 소유 session의
+   `attach`, 그다음 화면 읽기, theme, 글꼴, 커서 정책이며, messages 폴더를 다시 등록한다.
+5. 명령은 새 session이 열릴 때, 곧 sidecar의 `state` 이벤트나 attach의 답에서 `null`로 답한다. session이 열리지 않으면 sidecar의
+   까닭으로 거부한다: `openFailed` 답은 `session open failed: <reason>`, [끝난 session](#ended-sessions)의 답,
+   `the sidecar connection ended`, `the tab closed before its new session opened`이다.
+
+## Ended sessions
+
+sidecar는 surface의 session이 끝난 뒤 시작한 page에 `exit` 이벤트를 보내지 않고, 대신 그 요청에 답한다:
+
+- 같은 service 실행에서 다시 시작한 page, 곧 view를 다시 불러온 뒤의 page에는 `surface <id> has no live session: its surface actor has ended`;
+- service가 남은 채 다시 시작한 window의 page에는 `persistent surface actor closed before reconnect`.
+
+page는 자기 surface에 대한 둘 중 어느 답이든 session의 끝으로 읽는다. `terminal.session`의 `exited`가 true가 되고, 같은 끝의 앞선
+답의 오류는 해소되며, messages 폴더의 요청은 `<name>: the session of the tab has ended`로 거부되고 오류를 보이지 않으며, 이벤트
+`session.ended.answer`를 한 번 쓴다. 두 번째 형태로 답하는 surface는 뒤의 연결의 모든 요청에 그 답을 지키므로, 그 restart는 그 답으로
+거부된다.
+
+## 바뀐 파일
+
+- `ui/terminal.js`: 명령, 함수로 묶은 region 붙임, 바뀔 수 있는 launch, role의 다시 줌, 끝난 답.
+- `ui/terminal-view.js`: 앞의 composition을 해제한 뒤의 새 composition.
+- `ui/view-context.js`: `tab.replaceParams`인 view call `tab.params`.
+- `plugin.json`과 `events.json`: 명령과 이벤트 `session.restart`, `session.ended.answer`.

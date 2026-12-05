@@ -58,6 +58,9 @@ export function createViewContext({ bridge, start, report, closing, diagnostics 
         notify: (text, policy) => send("tab.notify", { text, policy }),
         // The error of the tab, or null to remove it (core docs/spec/plugins.md, tab.error).
         error: (text) => send("tab.error", text),
+        // Replaces the parameters of the tab, the identity of the tab for its restore and its matching; a refusal is the error of the
+        // caller (core docs/spec/plugins.md#pluginjson, view call tab.params).
+        replaceParams: (params) => calls.request("tab.params", { params }),
       },
       origin: start.origin,
       project: start.project,

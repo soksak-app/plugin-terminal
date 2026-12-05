@@ -161,7 +161,7 @@ export async function openTerminal(t, { diagnostic = true, sidecar = () => null,
         if (answer?.reply !== undefined) bridge.push("sidecar.message", params.id, answer.reply, params.cids);
         return answer?.reply !== undefined ? null : answer;
       }
-      if (["tab.title", "tab.footer", "tab.directory", "tab.notify", "tab.error", "runtime.links.open"].includes(command)) return null;
+      if (["tab.title", "tab.footer", "tab.directory", "tab.notify", "tab.error", "tab.params", "runtime.links.open"].includes(command)) return null;
       throw new Error(`the plugin API fixture has no answer for the call ${command}`);
     })));
     rec.arrange("composition.create", (elements) => track(Promise.resolve().then(async () => {
