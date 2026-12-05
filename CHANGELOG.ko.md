@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P264: 버전은 0.0.67이다. 완료된 ID P263, P265, P266, P267을 담고, VT sidecar 0.0.54와 core 0.0.63을 요구한다.
 - P267: 끝난 session의 안내와 tab 동작의 막대는 terminal 위의 띠이고, 보이는 동안 terminal 영역은 그 아래에서 시작하므로 화면의 어느 행도 덮지 않는다. 전에는 오른쪽 위에서 첫 행들을 덮었다.
 - P266: page는 끝난 session의 surface를 마지막 화면과 함께 지키는 VT sidecar `^0.0.54`를 요구한다. 각 `state`의 `ended`를 `exited`로, 답 `sessionEnded`를 끝으로 읽고, `terminal.session.restart`는 그 surface에서 `open {restart: true}`로 다음 session을 시작한다. 전에는 끝난 tab이 숨겼다 보이거나 크기가 바뀐 뒤 아무것도 그리지 않았고, application을 다시 시작한 뒤 모든 요청을 거부했다.
 - P265: session이 끝난 tab은 화면을 지키고 터미널 위에 `세션이 끝났습니다`를, 자기 session의 tab이면 버튼 `다시 시작`을 보인다. 끝남은 오류를 보이지 않고, 사람의 입력은 버리며, 호출자의 입력은 `the session of this tab has ended`로 거부한다. 전에는 소유 session의 tab이 session 식별자를 담은 토스트를 보였다.

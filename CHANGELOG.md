@@ -1,5 +1,6 @@
 # Changelog
 
+- P264: The version is 0.0.67. It releases the completed IDs P263, P265, P266 and P267 and requires the VT sidecar 0.0.54 and core 0.0.63.
 - P267: The bar of the notice of an ended session and of the actions of the tab is a strip above the terminal, and the terminal region begins below it while it shows, so it covers no row of the screen; it covered the first rows at the top right before.
 - P266: The page requires the VT sidecar `^0.0.54`, which keeps the surface of an ended session with its last screen: it reads `ended` of each `state` into `exited` and the answer `sessionEnded` as the end, and `terminal.session.restart` starts the next session with `open {restart: true}` on that surface. An ended tab drew nothing after a hide or a resize, and refused every request after an application restart, before.
 - P265: A tab whose session ended keeps its screen and shows `세션이 끝났습니다` over the terminal, with the button `다시 시작` for a tab of its own session; the end shows no error, the input of the person is dropped, and the input of a caller is refused with `the session of this tab has ended`. The tab of an owned session showed a toast with the session identifier before.
