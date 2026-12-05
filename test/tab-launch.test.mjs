@@ -22,7 +22,7 @@ test("a tab whose program ended starts the new launch in the same tab and names 
   assert.deepEqual(requests(view, "tab.params"), [{ params: { title: "agent", ...RESUME } }], "the launch members are replaced and the title is kept");
   const after = operations(view).slice(before);
   assert.equal(after.includes("close"), false, "the surface of the ended session stays");
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME, restart: true });
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME, restart: true, browser: true });
   assert.equal(compositionCalls(view).length, created, "the region stays attached");
   assert.deepEqual(view.events.filter(({ event }) => event === "session.restart").map(({ fields }) => fields),
     [{ program: RESUME.program, args: RESUME.args, directory: RESUME.directory }]);
@@ -36,7 +36,7 @@ test("a launch without program starts the shell of the setting, and an absent me
   await view.bridge.runCommand("terminal.session.restart", {});
   await view.settled();
   assert.deepEqual(requests(view, "tab.params"), [{ params: { title: "agent" } }]);
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", shell: "/bin/zsh", restart: true });
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", shell: "/bin/zsh", restart: true, browser: true });
 });
 
 test("a shell tab whose shell ended starts a program", async (t) => {
@@ -45,7 +45,7 @@ test("a shell tab whose shell ended starts a program", async (t) => {
   await view.bridge.runCommand("terminal.session.restart", { program: "claude", args: ["--resume", "s-1"] });
   await view.settled();
   assert.deepEqual(requests(view, "tab.params"), [{ params: { program: "claude", args: ["--resume", "s-1"] } }]);
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"], restart: true });
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"], restart: true, browser: true });
 });
 
 test("a tab whose session runs is refused, and nothing changes", async (t) => {
@@ -97,7 +97,7 @@ test("the answer that the surface has no live session ends the session of the ta
   assert.equal(ended.error ?? null, null, "an ended session is no sidecar error");
   await view.bridge.runCommand("terminal.session.restart", RESUME);
   await view.settled();
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME, restart: true });
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME, restart: true, browser: true });
 });
 
 test("the answer that another surface has no live session does not end the session of the tab", async (t) => {

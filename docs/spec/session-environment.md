@@ -45,6 +45,18 @@ the environment of its process, in the open request to the vt sidecar ([vt-core 
 - The log record `session.open` carries the program, the arguments, the directory, and the count of the variables in `environment`.
   It never carries a value.
 
+## Web addresses
+
+- The setting `browser` (웹 주소를 창에서 열기, a Toggle, on by default) adds `browser: true` to the open request of each session of a tab,
+  and the plugin maps it to the request field `browser` of its background sessions (`background.settings`), so a session that starts
+  without a view gets it too. With the setting off the request has no member `browser`.
+- With `browser: true` the vt sidecar gives the session `BROWSER`, a command that hands one `http` or `https` address to `sok open`, and an
+  `open` first on `PATH` that does the same for one such address and passes every other call to the opener of the system unchanged
+  ([vt-core open](https://github.com/soksak-app/vt/blob/main/docs/spec/vt-core.md), vt S305). `sok open` opens the address in the web
+  plugin of the window of the session, as a modal by default; a program of the session chooses another place with `BROWSER_TARGET`
+  (core `docs/spec/cli.md#opening-an-address`), for example `export BROWSER_TARGET=split:right` or `modal,tab=split:bottom`.
+- A change of the setting applies to sessions opened after it, as the shell setting does.
+
 ## Changed files
 
 - `ui/session-handles.js`: the store of staged handles, the expiry, and the page-end clearing.

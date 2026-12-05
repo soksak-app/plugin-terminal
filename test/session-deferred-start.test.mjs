@@ -18,7 +18,7 @@ test("the staged variables reach the session that the start command opens", asyn
   await view.settled();
   const open = sidecarSends(view).find(({ body }) => body.operation === "open");
   assert.ok(open, "the start command sends the open request");
-  assert.deepEqual(open.body, { operation: "open", image: "view", program: "/usr/bin/env", args: ["-i"], env: [VARIABLE] });
+  assert.deepEqual(open.body, { operation: "open", image: "view", program: "/usr/bin/env", args: ["-i"], env: [VARIABLE], browser: true });
 });
 
 test("a start command on a tab that is not deferred is refused with no session", async (t) => {

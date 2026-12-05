@@ -22,7 +22,7 @@ test("region input is buffered in order until sidecar state opens the session", 
   await view.settled();
   assert.equal(inputs(view).length, 0, "no input is sent before the session exists");
   assert.deepEqual(sessionSends(view).map(({ operation }) => operation), ["open", "theme"], "open and theme are sent before the session exists");
-  assert.deepEqual(sessionSends(view)[0], { operation: "open", image: "view", shell: "/bin/sh" });
+  assert.deepEqual(sessionSends(view)[0], { operation: "open", image: "view", shell: "/bin/sh", browser: true });
 
   await sidecarState(view, { event: "state", sessionId: "s1", cols: 100, rows: 50, cellWidth: 8, cellHeight: 16 });
   await Promise.all(handled);

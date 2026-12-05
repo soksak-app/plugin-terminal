@@ -71,7 +71,7 @@ test("a restart sends open with restart on the same surface, and the state of th
   assert.equal(restarted, true);
   assert.equal(sent.some((body) => body.operation === "close"), false, "the ended surface is not closed");
   assert.deepEqual(sent.find((body) => body.operation === "open"),
-    { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"], directory: "/work/app", restart: true });
+    { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"], directory: "/work/app", restart: true, browser: true });
   assert.equal((await view.exposure.read("terminal.session")).exited, false);
 });
 

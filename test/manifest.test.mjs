@@ -201,10 +201,19 @@ test("the background session takes the start directory and the program parameter
   assert.deepEqual(manifest.background, {
     sidecar: "@soksak/sidecar-vt-alacritty",
     operation: "open",
-    settings: { shell: "shell" },
+    settings: { shell: "shell", browser: "browser" },
     directory: "directory",
     params: { program: "program", args: "args", directory: "directory" },
   });
+});
+
+// A background session gets BROWSER and the open of the window as the session of a shown tab does, from the same setting
+// (docs/spec/session-environment.md#web-addresses, P270).
+test("the setting browser is a toggle that is on by default and goes to the background session too (P270)", () => {
+  const items = manifest.settings.flatMap((page) => page.sections.flatMap((section) => section.items));
+  const item = items.find((entry) => entry.key === "browser");
+  assert.deepEqual({ component: item?.component, default: item?.default }, { component: "Toggle", default: true });
+  assert.equal(manifest.background.settings.browser, "browser");
 });
 
 // The settings are declared in the declaration form (docs/spec/settings.md#declarations): a page of sections of items, one item for
@@ -223,6 +232,7 @@ test("the settings are one page of sections of items, one item for each key, and
   "clipboard.program",
   "font.family",
   "shell",
+  "browser",
   "title",
   "notifications",
   "scrollbar.track",

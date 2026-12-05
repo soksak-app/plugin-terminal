@@ -634,7 +634,19 @@ test("terminal.paste reads explicit user text once and sends it as one paste req
 test("a session opens the shell that the shell setting names", async (t) => {
   const view = await openTerminal(t, { settings: { shell: "login" } });
   const open = sidecarSends(view).find(({ body }) => body.operation === "open");
-  assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login" });
+  assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", browser: true });
+});
+
+// The setting browser goes to the open request, so the sidecar gives the session BROWSER and the open of the window
+// (docs/spec/session-environment.md#web-addresses, P270).
+test("a session opens with the setting browser, which is on by default (P270)", async (t) => {
+  const view = await openTerminal(t, { settings: { shell: "login" } });
+  assert.equal(sidecarSends(view).find(({ body }) => body.operation === "open").body.browser, true);
+});
+
+test("a session of a terminal whose setting browser is off opens without browser (P270)", async (t) => {
+  const view = await openTerminal(t, { settings: { shell: "login", browser: false } });
+  assert.equal(Object.hasOwn(sidecarSends(view).find(({ body }) => body.operation === "open").body, "browser"), false);
 });
 
 test("a tab whose start parameters name an owned session attaches to it and opens no session of its own", { timeout: 20000 }, async (t) => {
@@ -669,7 +681,7 @@ test("a tab whose start parameters name a program opens that program with its ar
     settings: { shell: "login" },
   });
   const open = sidecarSends(view).find(({ body }) => body.operation === "open");
-  assert.deepEqual(open.body, { operation: "open", image: "view", program: "/usr/bin/recorder", args: ["--flag", "value"] });
+  assert.deepEqual(open.body, { operation: "open", image: "view", program: "/usr/bin/recorder", args: ["--flag", "value"], browser: true });
 });
 
 test("a tab whose parameters name arguments without a program does not open a session", async (t) => {
@@ -1718,7 +1730,7 @@ test("open is independent of DOM element size", async () => {
   let messages = sessionMessages(mockSidecar);
   let openMessage = messages.find((m) => m.body.operation === "open");
   assert(openMessage, "open message is sent at DOM size 0x0");
-  assert.deepEqual(openMessage.body, { operation: "open", image: "view", shell: "/bin/sh" });
+  assert.deepEqual(openMessage.body, { operation: "open", image: "view", shell: "/bin/sh", browser: true });
 
   // 이제 크기를 800x400으로 변경한다
   mockView.clientWidth = 800;
@@ -3607,7 +3619,7 @@ test("a caller scale option cannot enter the terminal protocol", async () => {
   });
   assert.deepEqual(sessionMessages(mockSidecar), [{
     id: "test-session",
-    body: { operation: "open", image: "view", shell: "/bin/sh" },
+    body: { operation: "open", image: "view", shell: "/bin/sh", browser: true },
   }]);
 });
 
@@ -4002,7 +4014,7 @@ test("a session opens in the origin directory of its tab", async () => {
     settings: titleSettings({}), window: pageWindow({ TextEncoder }),
   });
   const open = mockSidecar.getMessages().find((message) => message.body.operation === "open");
-  assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", directory: "/tmp/origin" });
+  assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", directory: "/tmp/origin", browser: true });
 });
 
 test("a tab parameter directory starts its session and its footer in that directory, before the origin directory (P223)", async () => {
@@ -4015,7 +4027,7 @@ test("a tab parameter directory starts its session and its footer in that direct
     settings: titleSettings({}), window: pageWindow({ TextEncoder }),
   });
   const open = mockSidecar.getMessages().find((message) => message.body.operation === "open");
-  assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", directory: "/tmp/param" });
+  assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", directory: "/tmp/param", browser: true });
   assert.deepEqual(tab.calls.filter(([kind]) => kind === "footer"), [["footer", "/tmp/param"]]);
 });
 
@@ -4152,7 +4164,7 @@ test("a session without an origin directory opens in the project root, and witho
       settings: titleSettings({}), window: pageWindow({ TextEncoder }), runtime: { ...capturedLog().runtime, status: { watch: () => () => {} } },
     });
     const open = mockSidecar.getMessages().find((message) => message.body.operation === "open");
-    assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", ...expected });
+    assert.deepEqual(open.body, { operation: "open", image: "view", shell: "login", browser: true, ...expected });
   }
 });
 

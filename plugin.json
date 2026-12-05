@@ -229,6 +229,13 @@
               "default": "login",
               "kind": "text",
               "maxLength": 1024
+            },
+            {
+              "component": "Toggle",
+              "label": "웹 주소를 창에서 열기",
+              "description": "셸과 프로그램이 BROWSER나 open으로 여는 http, https 주소를 이 창의 웹 플러그인에서 연다. 끄면 시스템 브라우저가 연다.",
+              "key": "browser",
+              "default": true
             }
           ]
         },
@@ -383,7 +390,8 @@
     "sidecar": "@soksak/sidecar-vt-alacritty",
     "operation": "open",
     "settings": {
-      "shell": "shell"
+      "shell": "shell",
+      "browser": "browser"
     },
     "directory": "directory",
     "params": {

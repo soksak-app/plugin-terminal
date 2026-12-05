@@ -1904,7 +1904,9 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     runtime.log.info("session.open", { ...shownTarget, environment: startedEnv?.length ?? 0, directory: working });
     const restart = restartOpen;
     restartOpen = false;
-    return terminal.send(id, { operation: "open", image: "view", ...target,
+    // The setting browser gives the session the BROWSER and the open of the sidecar, which open web addresses in this window
+    // (docs/spec/session-environment.md#web-addresses).
+    return terminal.send(id, { operation: "open", image: "view", ...target, ...(settings.read().browser === true ? { browser: true } : {}),
       ...(working === null ? {} : { directory: working }), ...(restart ? { restart: true } : {}) });
   };
   const settingsPolicy = () => {

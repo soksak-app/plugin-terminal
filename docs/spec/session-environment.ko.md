@@ -38,6 +38,18 @@ terminal 탭은 값을 탭의 시작 매개변수에 넣지 않은 변수로 프
 - 핸들로 하는 시작은 vt 사이드카에 `program`, `args`와 함께 `{name, value}` 객체의 배열인 `env`를 담아 open 요청을 보낸다.
 - 로그 기록 `session.open`은 프로그램, 인자, 디렉터리, `environment`의 변수 개수를 담는다. 값은 담지 않는다.
 
+## 웹 주소
+
+- 설정 `browser`(웹 주소를 창에서 열기, Toggle, 기본값 켬)는 탭의 각 세션 open 요청에 `browser: true`를 더하고, plugin은 이를 background
+  세션의 요청 field `browser`로 연결한다(`background.settings`). 그래서 view 없이 시작하는 세션도 이를 받는다. 설정이 꺼지면 요청에
+  `browser` member가 없다.
+- `browser: true`이면 vt 사이드카가 세션에 `BROWSER`를 준다. 이는 `http`나 `https` 주소 하나를 `sok open`에 넘기는 명령이다. 또
+  `PATH` 맨 앞에 `open`을 두어 그런 주소 하나는 같이 넘기고 다른 모든 호출은 시스템의 opener에 그대로 넘긴다
+  ([vt-core open](https://github.com/soksak-app/vt/blob/main/docs/spec/vt-core.md), vt S305). `sok open`은 세션의 창에 있는 웹 plugin에서
+  주소를 기본으로 모달로 연다. 세션의 프로그램은 `BROWSER_TARGET`으로 다른 자리를 고른다(core `docs/spec/cli.md#opening-an-address`).
+  예: `export BROWSER_TARGET=split:right`, `modal,tab=split:bottom`.
+- 설정의 변경은 셸 설정처럼 그 뒤에 열린 세션에 적용된다.
+
 ## 변경 파일
 
 - `ui/session-handles.js`: 스테이지 핸들의 저장소, 만료, page 종료 시 지우기.
