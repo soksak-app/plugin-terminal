@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { openTerminal, sidecarState } from "./fixtures/view-page.mjs";
+import { screenMessage } from "./screen-message.mjs";
 
 const recorded = JSON.parse(readFileSync(new URL("./fixtures/alternate-switch-events.json", import.meta.url), "utf8"));
 
@@ -35,4 +36,25 @@ test("an alternate event with a member of another type is refused and changes no
   const accepted = await view.exposure.read("terminal.session");
   assert.deepEqual(accepted.alternate, { active: true, history: 2, dropped: 1 });
   assert.equal(accepted.error ?? null, null, "a valid event resolves the error");
+});
+
+// The open of a page that starts again on the surface of a running session while its region is hidden, such as the tab under a shown
+// overlay at a reload of its window, is answered with the session event and no state event, because no configure comes while the region
+// is hidden; the screen that the page then reads in full has the size of the running session. The events are those of the recording of
+// claude on the alternate screen with its state event, which a hidden open does not receive, replaced by that session event.
+test("terminal.session gives the size of the screen of a running session that a hidden open reattached to", async (t) => {
+  const { applyScreenMessage, screenHash } = await import("@soksak/plugin-api/screen-hash");
+  const view = await openTerminal(t);
+  const [state, ...rest] = recorded.programs.claude.entered;
+  assert.equal(state.event, "state", "the recording starts with the state of the configure");
+  await sidecarState(view, { event: "session", sessionId: state.sessionId });
+  for (const body of rest) await sidecarState(view, body);
+  const { rows, cols } = state;
+  applyScreenMessage.arrange((held, message) => ({ screen: { ...message, rows, cols } }));
+  screenHash.arrange(async () => "hash");
+  const lines = Array.from({ length: rows }, (_, row) => (row === 0 ? "ENTERED" : ""));
+  await sidecarState(view, screenMessage({ event: "screen", base: true, sequence: 1, segment: "s", number: 1, rows, cols, lines }));
+  const session = await view.exposure.read("terminal.session");
+  assert.deepEqual([session.rows, session.cols], [rows, cols], "terminal.session names the size of the screen that the sidecar holds");
+  assert.deepEqual(session.alternate, { active: true, history: 0, dropped: 0 });
 });

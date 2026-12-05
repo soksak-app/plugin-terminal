@@ -2937,6 +2937,14 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       heldScreen = applied;
       if (body.base === true) screenReadAwaited = false;
       const message = applied.screen;
+      // The screen has the size of the session in the sidecar. An open that reattached to a running session while the region was
+      // hidden receives no state event until a configure comes, so the size of terminal.session follows the screen that it holds.
+      if (Number.isInteger(message.rows) && Number.isInteger(message.cols) && message.rows > 0 && message.cols > 0
+        && (message.rows !== session.rows || message.cols !== session.cols)) {
+        session = { ...session, rows: message.rows, cols: message.cols };
+        changed("session");
+        drawScrollbar();
+      }
       // The writer stores the frame record only while the class frame stores debug, so the page hashes the screen only then; the level
       // is not a gate, and the writer still decides (docs/spec/native-surfaces.md#view-surfaces in core). screenHash 는 비동기이므로
       // fields 는 hash 가 나온 뒤의 객체다.

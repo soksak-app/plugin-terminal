@@ -748,7 +748,7 @@ test("the scrollbar shows the scrollback position and dragging its thumb moves t
   assert.equal(track.hidden, true, "the scrollbar is hidden without history");
 
   // 50 rows, 50 lines of history and offset 25: the thumb is half of the track high and starts at a quarter of it.
-  const screen = (offset) => mockSidecar.triggerEvent("test-session", { event: "screen", lines: [""],
+  const screen = (offset) => mockSidecar.triggerEvent("test-session", { event: "screen", lines: [""], rows: 50, cols: 100,
     cursor: { col: 0, row: 0, visible: false, focused: false, shape: "Block", blinking: false }, scrollback: { offset, history: 50, dropped: 0 } });
   screen(25);
   assert.equal(track.hidden, false);
@@ -2444,13 +2444,15 @@ test("screen renderer metadata is required, nullable, frame-bound, and validated
   } } };
   const beforeMalformedCursor = cursorStatus.readFn();
   const beforeMalformedScreen = mockExpose.heldScreen();
+  // The accepted screens above have the size of their vector, which terminal.session follows; the refused one changes nothing.
+  const beforeMalformedSession = sessionStatus.readFn();
   mockSidecar.triggerEvent("test-session", malformed);
   assert.deepEqual(cursorStatus.readFn(), beforeMalformedCursor, "frame-mismatched metadata changed cursor state");
   assert.deepEqual(mockExpose.heldScreen(), beforeMalformedScreen, "frame-mismatched metadata changed screen state");
   assert.deepEqual({ sessionId: sessionStatus.readFn().sessionId, cols: sessionStatus.readFn().cols,
     rows: sessionStatus.readFn().rows, cellWidth: sessionStatus.readFn().cellWidth, cellHeight: sessionStatus.readFn().cellHeight },
-  { sessionId: initialSession.sessionId, cols: initialSession.cols, rows: initialSession.rows,
-    cellWidth: initialSession.cellWidth, cellHeight: initialSession.cellHeight });
+  { sessionId: beforeMalformedSession.sessionId, cols: beforeMalformedSession.cols, rows: beforeMalformedSession.rows,
+    cellWidth: beforeMalformedSession.cellWidth, cellHeight: beforeMalformedSession.cellHeight });
   assert.match(sessionStatus.readFn().error ?? "", /render\.frame must match screen frame/);
 
   const partial = { ...SCREEN_FRAME_PREEDIT, render: { ...SCREEN_RENDER(), glyphs: [
