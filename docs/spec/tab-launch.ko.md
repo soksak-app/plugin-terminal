@@ -43,7 +43,7 @@ session을 따라간다.
 
 session은 그 프로그램이나 셸이 끝날 때, tab이 보이는 소유 session이 끝날 때, 또는 아래의 답으로 끝난다.
 
-- tab은 session의 화면을 지키고 터미널 위 overlay `actions`에 안내 `세션이 끝났습니다`(element `terminal.ended`)를 보인다. deferred가
+- tab은 session의 화면을 지키고, 화면의 어느 행도 덮지 않도록 자기 띠를 차지하는 overlay `actions`의 막대에([tab actions](tab-actions.ko.md)) 안내 `세션이 끝났습니다`(element `terminal.ended`)를 보인다. deferred가
   아닌 자기 session의 tab은 버튼 `다시 시작`(element `terminal.restart`)도 보이며, 누르면 tab의 launch로 `terminal.session.restart`를
   실행한다. 소유 session의 tab에는 자기 launch가 없으므로 안내만 보인다. 그 session을 소유한 plugin은 tab에 action을 둘 수 있다
   ([tab actions](tab-actions.ko.md)). 새 session이 열리면 안내는 사라진다.

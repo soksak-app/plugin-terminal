@@ -46,7 +46,7 @@ follow the new session, such as the resume of the conversation that ended.
 
 A session ends when its program or shell exits, when the owned session that the tab shows ends, or by the answers below.
 
-- The tab keeps the screen of the session and shows over the terminal, in the overlay `actions`, the notice `세션이 끝났습니다` (element
+- The tab keeps the screen of the session and shows above the terminal, in the bar of the overlay `actions`, which takes its own strip so that it covers no row of the screen ([tab actions](tab-actions.md)), the notice `세션이 끝났습니다` (element
   `terminal.ended`). A tab of its own session that is not deferred also shows the button `다시 시작` (element `terminal.restart`), whose
   press runs `terminal.session.restart` with the launch of the tab. The tab of an owned session has no launch of its own and shows the
   notice only; the plugin that owns its session can set an action on the tab ([tab actions](tab-actions.md)). The notice leaves when a

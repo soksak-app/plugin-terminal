@@ -1689,6 +1689,19 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // padding 설정(pt). 그림 영역과 셀 격자는 padding 안쪽을 차지하고, 스크롤바는 영역의 오른쪽 가장자리에 놓인다.
   const PADDING_SIDES = ["top", "right", "bottom", "left"];
   const padding = { top: 0, right: 0, bottom: 0, left: 0 };
+  // The strip of the bar of the notice and the actions over the top padding: while the bar shows, the region begins below it, so the
+  // bar covers no row of the screen (docs/spec/tab-launch.md#ended-sessions).
+  const BAR_STRIP = 32;
+  let barShown = false;
+  const placeBar = () => {
+    if (actions?.bar) {
+      actions.bar.style.top = `${padding.top}px`;
+      actions.bar.style.height = `${BAR_STRIP}px`;
+    }
+    const top = padding.top + (barShown ? BAR_STRIP : 0);
+    view.style.top = `${top}px`;
+    if (scrollbar) scrollbar.track.style.top = `${top}px`;
+  };
   const applyPaddingSettings = (values) => {
     for (const side of PADDING_SIDES) {
       const value = values[`padding.${side}`];
@@ -1698,6 +1711,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     view.style.position = "absolute";
     for (const side of PADDING_SIDES) view.style[side] = `${padding[side]}px`;
     if (scrollbar) for (const side of ["top", "right", "bottom"]) scrollbar.track.style[side] = `${padding[side]}px`;
+    placeBar();
     if (paddingStrips) {
       // 위아래 띠는 폭 전체를, 왼쪽과 오른쪽 띠는 그 사이를 덮는다.
       const strip = (side, box) => {
@@ -3616,7 +3630,11 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
         // A press runs terminal.action.run, which only records the press, so its one refusal is an action that a clear removed.
         bind: (button, params) => expose.bind(button, "terminal.action.run", params, { failed: () => {} }),
         // The restart button starts the launch of the tab again; its refusal is shown as the error of a command of the person.
-        restart: (button, params) => expose.bind(button, "terminal.session.restart", params, { failed: (error) => reportInputError(error) }) });
+        restart: (button, params) => expose.bind(button, "terminal.session.restart", params, { failed: (error) => reportInputError(error) }),
+        shown: (visible) => {
+          barShown = visible;
+          placeBar();
+        } });
       await Promise.all([
         expose.command("terminal.action.set", tabActions.set),
         expose.command("terminal.action.clear", tabActions.clear),

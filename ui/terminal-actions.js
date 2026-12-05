@@ -36,12 +36,13 @@ export function loadedPlugins(value) {
  *     status     the status watch of the view runtime, {watch(name, fn)}, which delivers core.plugins
  *     now        now(): the time of a press in milliseconds since the epoch; Date.now by default
  *     restart    restart(button, params): binds the press of a button to terminal.session.restart with the launch params
+ *     shown      shown(visible): called when the bar shows or hides, so the terminal leaves its strip free while it shows
  *
  * Returns {set, clear, run, read, watch, elements, plugins, dispose}: set, clear and run are the handlers of terminal.action.set,
  * terminal.action.clear and terminal.action.run, read and watch serve the status terminal.actions, elements returns the buttons
  * for the element terminal.action, and plugins takes a value of core.plugins.
  */
-export function createTerminalActions({ tab, bar, bind, status, now = Date.now, restart = null }) {
+export function createTerminalActions({ tab, bar, bind, status, now = Date.now, restart = null, shown = () => {} }) {
   if (typeof tab !== "string" || tab === "") throw new TypeError("terminal actions require the tab id");
   if (bar === null || typeof bar !== "object") throw new TypeError("terminal actions require the bar element");
   if (typeof bind !== "function") throw new TypeError("terminal actions require bind(button, params)");
@@ -63,7 +64,12 @@ export function createTerminalActions({ tab, bar, bind, status, now = Date.now, 
   });
   // The notice of a session that ended (docs/spec/tab-launch.md#ended-sessions): {row, button}, or null while the session runs.
   let ended = null;
-  const showBar = () => { bar.hidden = actions.size === 0 && ended === null; };
+  const showBar = () => {
+    const hidden = actions.size === 0 && ended === null;
+    if (bar.hidden === hidden) return;
+    bar.hidden = hidden;
+    shown(!hidden);
+  };
   const changed = () => {
     showBar();
     const value = read();
@@ -199,7 +205,7 @@ export function createTerminalActions({ tab, bar, bind, status, now = Date.now, 
       if (typeof stopPlugins === "function") stopPlugins();
       for (const id of [...actions.keys()]) remove(id);
       hideEnded();
-      bar.hidden = true;
+      showBar();
       watchers.clear();
     },
   };

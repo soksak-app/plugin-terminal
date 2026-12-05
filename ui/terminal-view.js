@@ -34,7 +34,8 @@ const css = `:host{display:block;height:100%;background:transparent;color:var(--
 #scrollbar{position:absolute;top:0;right:0;bottom:0}#scrollbar[hidden]{display:none}
 .padding{position:absolute}.padding[hidden]{display:none}
 #thumb{position:absolute;left:2px;right:2px;cursor:grab}#thumb[data-dragging]{cursor:grabbing}
-#actions{position:absolute;top:6px;right:30px;display:flex;gap:4px;max-width:calc(100% - 36px);flex-wrap:wrap;justify-content:flex-end}
+#actions{position:absolute;top:0;left:0;right:0;box-sizing:border-box;padding:0 30px 0 8px;display:flex;gap:4px;align-items:center;
+justify-content:flex-end;overflow:hidden;background:var(--card)}
 #actions[hidden]{display:none}
 .action{font:12px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--edge);border-radius:6px;
 padding:1px 8px;cursor:pointer;white-space:nowrap}

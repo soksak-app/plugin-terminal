@@ -74,3 +74,24 @@ test("a restart sends open with restart on the same surface, and the state of th
     { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"], directory: "/work/app", restart: true });
   assert.equal((await view.exposure.read("terminal.session")).exited, false);
 });
+
+// The notice of an ended session and the actions of the tab do not cover the screen: while the bar shows, the terminal region begins
+// below its strip, so the grid has fewer rows and every row of the last screen stays readable (docs/spec/tab-launch.md#ended-sessions).
+test("the bar of the notice takes a strip above the terminal, which the region leaves free while it shows", async (t) => {
+  let restarted = false;
+  const view = await openTerminal(t, {
+    params: { program: "claude" },
+    sidecar: (body) => (body.operation === "open" && body.restart === true ? (restarted = true, { reply: { ...STATE, sessionId: "s-2", ended: false } }) : null),
+  });
+  await sidecarState(view, STATE);
+  const region = terminalElement(view);
+  assert.equal(region.style.top, "0px", "a running session takes the whole height");
+  await sidecarState(view, { event: "exit" });
+  assert.equal(region.style.top, "32px", "the region begins below the strip of the bar");
+  assert.equal(bar(view).style.top, "0px");
+  assert.equal(bar(view).style.height, "32px");
+  await view.bridge.runCommand("terminal.session.restart", { program: "claude" });
+  await view.settled();
+  assert.equal(restarted, true);
+  assert.equal(region.style.top, "0px", "the region takes the whole height again when the bar leaves");
+});

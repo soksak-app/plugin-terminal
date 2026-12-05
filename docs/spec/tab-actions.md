@@ -2,7 +2,7 @@
 
 [한국어](tab-actions.ko.md)
 
-A plugin sets an action on a terminal tab, and the terminal shows it as a button over the terminal. A press of the button is published in the status `terminal.actions` of the tab, and the plugin that owns the action follows that status and reacts. The terminal knows no plugin: it calls no command of another plugin, and it judges the owner of an action only by the plugin id that the set names and the plugin state that core reports.
+A plugin sets an action on a terminal tab, and the terminal shows it as a button in the bar above the terminal. A press of the button is published in the status `terminal.actions` of the tab, and the plugin that owns the action follows that status and reacts. The terminal knows no plugin: it calls no command of another plugin, and it judges the owner of an action only by the plugin id that the set names and the plugin state that core reports.
 
 ## Commands
 
@@ -50,5 +50,5 @@ The actions and the presses live in the view: the tab keeps none in its params o
 
 ## Elements
 
-- The bar of the buttons is the overlay `actions` of the composition, at the top right of the terminal, left of the scrollbar. It is a `toolbar` with the name `탭 동작`, and it is hidden while the tab has no action.
+- The bar of the buttons is the overlay `actions` of the composition, a strip of 32 points at the top of the tab above the terminal, its buttons at the right. It is a `toolbar` with the name `탭 동작`, and it is hidden while the tab has no action and its session runs. While it shows, the region of the terminal begins below the strip, so the grid has fewer rows and the bar covers no row of the screen.
 - Each button is a `button` element with the element name `terminal.action` (`many`) and `data-action` holding its id, in the order of the first set of each id. It shows its label with the card colors of the theme, and its keyboard focus shows a ring in the accent color.

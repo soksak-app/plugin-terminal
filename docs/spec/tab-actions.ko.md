@@ -50,5 +50,5 @@ view는 core status `core.plugins`를 따른다. plugin 상태를 나열한 마�
 
 ## Element
 
-- 버튼의 막대는 composition의 overlay `actions`이며, terminal의 오른쪽 위, scrollbar의 왼쪽에 있다. 이름이 `탭 동작`인 `toolbar`이고, 탭에 동작이 없는 동안 숨는다.
+- 버튼의 막대는 composition의 overlay `actions`이며, 탭 위쪽에서 terminal 위에 놓인 32pt 띠이고 버튼은 오른쪽에 있다. 이름이 `탭 동작`인 `toolbar`이고, 탭에 동작이 없고 session이 도는 동안 숨는다. 보이는 동안 terminal의 영역은 띠 아래에서 시작하므로, 격자의 행이 줄고 막대는 화면의 어느 행도 덮지 않는다.
 - 각 버튼은 element 이름 `terminal.action`(`many`)과 id를 가진 `data-action`이 있는 `button` 요소이며, 각 id의 첫 set 순서로 놓인다. 테마의 card 색으로 label을 보이고, 키보드 focus는 accent 색의 테두리를 보인다.
