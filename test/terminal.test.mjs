@@ -5684,7 +5684,9 @@ test("a second view of an idle session reads the program state that the sidecar 
   assert.deepEqual(firstState.readFn(), { state: "idle", pid: null, app: "claude-code" }, "the first view is unchanged");
 });
 
-for (const { name, events, read, activity } of PROGRAM_CASES) {
+// The program state value of each case (core docs/spec/terminal-state.md#program-state-value) is {state, app} without the pid, because a
+// case names no process: the one rule that the background session and the owned session of vt follow too.
+for (const { name, events, read, activity, program } of PROGRAM_CASES) {
   test(`terminal.program and terminal.activity follow the program status: ${name}`, { timeout: 10000 }, async () => {
     const terminal = await programTerminal();
     assert.deepEqual(terminal.program(), PROGRAM_BEFORE_READ, "the program status before the first read");
@@ -5697,6 +5699,8 @@ for (const { name, events, read, activity } of PROGRAM_CASES) {
     terminal.emit({ event: "program.status.current", ...read });
     assert.deepEqual(terminal.program(), expected, "the read reply of the case");
     assert.equal(terminal.activity(), activity, "the activity after the read reply");
+    const programState = terminal.expose.getStatus("terminal.program-state").readFn();
+    assert.deepEqual(programState === null ? null : { state: programState.state, app: programState.app }, program, "the program state of the case");
     assert.equal(terminal.error(), undefined, "a valid program status reported an error");
     assert.ok(!terminal.session().unsupported.includes("program.status"), "program.status is a declared event");
   });
