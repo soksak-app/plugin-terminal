@@ -67,6 +67,31 @@ test("a reason that is not right above the timer, has no event, is too short or 
   ]);
 });
 
+test("the cases of agent-gui G77 hold here: three refusals name a malformed marker, and a kind that is not one is no marker (P273)", () => {
+  assert.deepEqual(scan({
+    "ui/a.js": [
+      "// timer after: a burst of keys of the field.",
+      "setTimeout(write, 300);",
+      "// timer poll every second: the state of the tab.",
+      "setInterval(read, 1000);",
+      "// timer after the input event: short.",
+      "setTimeout(write, 300);",
+      "// timer: coalesce after the input event of the field: one write for a burst of keys.",
+      "setTimeout(write, 300);",
+      "for (const fn of observers) fn({ time: performance.now(), ...entry });",
+      "while (pending.length > 0) handle(pending.shift(), Date.now());",
+    ].join("\n"),
+  }), [
+    "ui/a.js:1: timer marker without the form `timer after|bound|clock <event>",
+    "ui/a.js:2: setTimeout without a stated reason",
+    "ui/a.js:4: setInterval without a stated reason",
+    "ui/a.js:5: timer marker without the form `timer after|bound|clock <event>",
+    "ui/a.js:6: setTimeout without a stated reason",
+    "ui/a.js:7: timer marker without the form `timer after|bound|clock <event>",
+    "ui/a.js:8: setTimeout without a stated reason",
+  ]);
+});
+
 test("a loop whose condition compares a clock is a timer, and its reason accepts it (P273)", () => {
   assert.deepEqual(scan({
     "ui/a.js": [
