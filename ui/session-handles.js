@@ -46,6 +46,7 @@ export function createSessionHandles({ lifetime = HANDLE_LIFETIME_MS, onExpire =
     stage(variables) {
       const entry = { variables: checkedVariables(variables), timer: null };
       const handle = newHandle();
+      // timer clock staged handle: a handle that no session redeems gives no event, so its lifetime ends it and onExpire names it.
       entry.timer = setTimeout(() => {
         if (forget(handle) !== undefined) onExpire(handle);
       }, lifetime);
