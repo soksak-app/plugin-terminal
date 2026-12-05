@@ -35,12 +35,13 @@ export function loadedPlugins(value) {
  *     bind       bind(button, params): binds the press of a button to terminal.action.run with params {tab, id}
  *     status     the status watch of the view runtime, {watch(name, fn)}, which delivers core.plugins
  *     now        now(): the time of a press in milliseconds since the epoch; Date.now by default
+ *     restart    restart(button, params): binds the press of a button to terminal.session.restart with the launch params
  *
  * Returns {set, clear, run, read, watch, elements, plugins, dispose}: set, clear and run are the handlers of terminal.action.set,
  * terminal.action.clear and terminal.action.run, read and watch serve the status terminal.actions, elements returns the buttons
  * for the element terminal.action, and plugins takes a value of core.plugins.
  */
-export function createTerminalActions({ tab, bar, bind, status, now = Date.now }) {
+export function createTerminalActions({ tab, bar, bind, status, now = Date.now, restart = null }) {
   if (typeof tab !== "string" || tab === "") throw new TypeError("terminal actions require the tab id");
   if (bar === null || typeof bar !== "object") throw new TypeError("terminal actions require the bar element");
   if (typeof bind !== "function") throw new TypeError("terminal actions require bind(button, params)");
@@ -60,8 +61,11 @@ export function createTerminalActions({ tab, bar, bind, status, now = Date.now }
     presses: presses.map((press) => ({ ...press })),
     sequence,
   });
+  // The notice of a session that ended (docs/spec/tab-launch.md#ended-sessions): {row, button}, or null while the session runs.
+  let ended = null;
+  const showBar = () => { bar.hidden = actions.size === 0 && ended === null; };
   const changed = () => {
-    bar.hidden = actions.size === 0;
+    showBar();
     const value = read();
     for (const fn of watchers) fn(value);
   };
@@ -144,6 +148,35 @@ export function createTerminalActions({ tab, bar, bind, status, now = Date.now }
     if (removed) changed();
   };
 
+  // Shows that the session of the tab ended, before the actions, with the button that starts the launch again when launch is
+  // given; the tab of an owned session has no launch of its own and shows the notice only. hideEnded removes it.
+  const showEnded = async (launch) => {
+    if (ended !== null) return;
+    const row = document.createElement("span");
+    row.className = "ended";
+    row.dataset.expose = "terminal.ended";
+    row.textContent = "세션이 끝났습니다";
+    let button = null;
+    if (launch !== null && typeof restart === "function") {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "action";
+      button.dataset.expose = "terminal.restart";
+      button.textContent = "다시 시작";
+    }
+    ended = { row, button };
+    bar.prepend(...(button === null ? [row] : [row, button]));
+    showBar();
+    if (button !== null) await restart(button, launch);
+  };
+  const hideEnded = () => {
+    if (ended === null) return;
+    ended.row.remove();
+    ended.button?.remove();
+    ended = null;
+    showBar();
+  };
+
   const stopPlugins = status.watch("core.plugins", plugins);
   bar.hidden = true;
 
@@ -157,10 +190,15 @@ export function createTerminalActions({ tab, bar, bind, status, now = Date.now }
       return () => watchers.delete(fn);
     },
     plugins,
+    showEnded,
+    hideEnded,
     elements: () => [...actions.values()].map((action) => action.button),
+    endedElements: () => (ended === null ? [] : [ended.row]),
+    restartElements: () => (ended?.button ? [ended.button] : []),
     dispose() {
       if (typeof stopPlugins === "function") stopPlugins();
       for (const id of [...actions.keys()]) remove(id);
+      hideEnded();
       bar.hidden = true;
       watchers.clear();
     },

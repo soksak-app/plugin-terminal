@@ -29,9 +29,9 @@ owner surface의 view도 sidecar subscription으로 owner event `session.program
 
 ## 세션 종료
 
-세션이 끝날 때 사이드카는 그 세션을 붙인 탭에 이벤트를 보내지 않으므로, view는 core의 상태 `core.sessions`를 따른다. core는 세션이 끝나면 그 세션을 이 상태에서 제거한다(`https://github.com/soksak-app/core/blob/main/docs/spec/plugins.md#owned-sessions`). view는 런타임의 상태 watch로 이 상태를 읽고, 자기가 보이는 세션을 값이 나열하면 그 세션이 있는 것으로 기록한다. 이후 값이 그 세션을 나열하지 않으면 세션이 끝난 것이다. view는 세션을 끝난 것으로 표시하고, 기다리던 입력을 지우며, 끝남을 `terminal session <id> has ended`로 탭의 오류 표시에 한 번 알린다.
+세션이 끝날 때 사이드카는 그 세션을 붙인 탭에 이벤트를 보내지 않으므로, view는 core의 상태 `core.sessions`를 따른다. core는 세션이 끝나면 그 세션을 이 상태에서 제거한다(`https://github.com/soksak-app/core/blob/main/docs/spec/plugins.md#owned-sessions`). view는 런타임의 상태 watch로 이 상태를 읽고, 자기가 보이는 세션을 값이 나열하면 그 세션이 있는 것으로 기록한다. 이후 값이 그 세션을 나열하지 않으면 세션이 끝난 것이다. view는 세션을 끝난 것으로 표시하고, 기다리던 입력을 지우며, 세션이 끝났음을 터미널 위에 보인다([ended sessions](tab-launch.ko.md#ended-sessions)). 끝남은 탭의 오류가 아니다.
 
-끝난 뒤 view는 탭의 surface로 어떤 요청도 보내지 않으며, 사이드카가 이미 surface를 닫았으므로 `close`도 보내지 않는다. 그 뒤의 설정 변경, 테마 변경, 글꼴 변경, 커서 정책 변경은 page에만 적용되며 아무것도 보내지 않고 오류를 보이지 않는다. 그 뒤의 사용자 입력만 `terminal session <id> has ended` 오류로 거절되며, 이 오류는 탭의 오류 표시에 나타나고 보내지 않는다. 사용자 입력만 오류로 거절된다. 이 종료는 탭에 대해 최종적이다. 종료 뒤의 attach나 bootstrap은 아무것도 보내지 않는다.
+끝난 뒤 view는 탭의 surface로 어떤 요청도 보내지 않으며, 사이드카가 이미 surface를 닫았으므로 `close`도 보내지 않는다. 그 뒤의 설정 변경, 테마 변경, 글꼴 변경, 커서 정책 변경은 page에만 적용되며 아무것도 보내지 않고 오류를 보이지 않는다. 그 뒤의 입력은 보내지 않는다. 호출자의 입력은 세션을 부르지 않고 탭의 오류도 아닌 `the session of this tab has ended`로 거절되고, 사람의 입력은 버린다. 종료 뒤의 attach나 bootstrap은 `terminal.session.restart {session}`이 탭에 새 소유 세션을 줄 때까지 아무것도 보내지 않는다([tab launch](tab-launch.ko.md)).
 
 ## 미결 결정
 

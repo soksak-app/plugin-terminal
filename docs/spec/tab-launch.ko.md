@@ -41,6 +41,16 @@ session을 따라간다.
 
 ## Ended sessions
 
+session은 그 프로그램이나 셸이 끝날 때, tab이 보이는 소유 session이 끝날 때, 또는 아래의 답으로 끝난다.
+
+- tab은 session의 화면을 지키고 터미널 위 overlay `actions`에 안내 `세션이 끝났습니다`(element `terminal.ended`)를 보인다. deferred가
+  아닌 자기 session의 tab은 버튼 `다시 시작`(element `terminal.restart`)도 보이며, 누르면 tab의 launch로 `terminal.session.restart`를
+  실행한다. 소유 session의 tab에는 자기 launch가 없으므로 안내만 보인다. 그 session을 소유한 plugin은 tab에 action을 둘 수 있다
+  ([tab actions](tab-actions.ko.md)). 새 session이 열리면 안내는 사라진다.
+- 끝남은 tab의 오류가 아니다. 오류 표시로 아무것도 보이지 않고, session 식별자를 부르는 텍스트도 없다.
+- page는 끝난 session에 입력을 보내지 않는다. 사람의 입력은 버리고 로그에 `input.ended`로 쓴다. `terminal.input`, `terminal.paste`,
+  `terminal.submit` 같은 호출자의 입력은 `the session of this tab has ended`로 거부한다.
+
 sidecar는 surface의 session이 끝난 뒤 시작한 page에 `exit` 이벤트를 보내지 않고, 대신 그 요청에 답한다:
 
 - 같은 service 실행에서 다시 시작한 page, 곧 view를 다시 불러온 뒤의 page에는 `surface <id> has no live session: its surface actor has ended`;

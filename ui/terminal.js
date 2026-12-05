@@ -10,6 +10,8 @@ import { createTerminalActions } from "./terminal-actions.js";
 
 // The refusal of an input whose caller waits for a session that no event will open. The session status holds the reason already.
 class SessionFailure extends Error {}
+// The refusal of an input or a request of a tab whose session ended; it names no session, which the person does not know.
+const SESSION_ENDED = "the session of this tab has ended";
 
 function fileURLPath(value) {
   if (typeof value !== "string") throw new Error("clipboard file URL is not a string");
@@ -575,7 +577,23 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // hold at each change of a status that the hold reads (core docs/spec/messaging.md#hold-for-the-person).
   let messagesDelivery = null;
   const HOLD_STATUSES = new Set(["session", "compose", "state", "program"]);
+  // The actions of the tab, which the registration of the commands creates when the page gives the bar.
+  let tabActions = null;
+  // The notice of an ended session follows exited of the session (docs/spec/tab-launch.md#ended-sessions): a tab of its own session
+  // that is not deferred shows the button that starts its launch again.
+  const syncEnded = () => {
+    if (tabActions === null) return;
+    if (!session.exited || restarting) {
+      tabActions.hideEnded();
+      return;
+    }
+    const own = ownedSession === null && !launch.deferred;
+    const params = !own ? null : { ...(launch.program === null ? {} : { program: launch.program, args: launch.args }),
+      ...(launchDirectory === null ? {} : { directory: launchDirectory }) };
+    tabActions.showEnded(params).catch((error) => reportInputError(error));
+  };
   const changed = (name) => {
+    if (name === "session") syncEnded();
     for (const fn of watchers[name]) fn(read[name]());
     // The program state follows the records and the foreground process, which the program status and the session carry.
     if (name === "program" || name === "session") for (const fn of watchers.programState) fn(read.programState());
@@ -1218,11 +1236,12 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   };
 
   const enqueueInput = (entry, cids = [], caller = false) => {
-    // The input of an ended owned session is refused with its error, shown through the error display of the tab, and not sent.
-    if (endedSession !== null) {
-      const error = new SessionFailure(endedSession);
-      reportInputError(error);
-      return Promise.reject(error);
+    // The input of a session that ended is not sent (docs/spec/tab-launch.md#ended-sessions): the input of a caller is refused, and the
+    // input of the person is dropped, because the tab shows that its session ended; neither is an error of the tab.
+    if (endedSession !== null || (session.exited && !restarting)) {
+      if (caller) return Promise.reject(new SessionFailure(SESSION_ENDED));
+      runtime.log.debug("input.ended", { kind: entry.type }, { cids });
+      return Promise.resolve(null);
     }
     const input = inputBody(entry);
     notifyInput({ kind: "terminal-input", input, cids });
@@ -1313,18 +1332,19 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   };
 
   // Ends the owned session that the tab shows: the sidecar closed its surface with the session, so the tab sends no request again.
-  // Input that waited for the session is refused with the end, which the error display of the tab shows.
+  // The tab shows that its session ended, which is no error; input of a caller that waited for the session is refused with the end,
+  // and the input of the person is dropped (docs/spec/tab-launch.md#ended-sessions).
   const endOwnedSession = () => {
     if (endedSession !== null) return;
-    endedSession = `terminal session ${ownedSession} has ended`;
+    endedSession = SESSION_ENDED;
     discardUnanswered("session-ended");
     session = { ...session, exited: true, inputHeld: null };
-    // The end is shown once, through the error display of the tab; later settings changes apply to the page only.
-    setError("session", endedSession);
     changed("session");
     const pending = inputQueue.splice(0);
-    if (pending.length > 0) reportInputError(new SessionFailure(endedSession));
-    for (const item of pending) item.reject(new SessionFailure(endedSession));
+    for (const item of pending) {
+      if (item.caller) item.reject(new SessionFailure(SESSION_ENDED));
+      else item.resolve(null);
+    }
     runtime.log.info("session.ended", { session: ownedSession, refused: pending.length });
   };
 
@@ -1818,6 +1838,8 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // The tab parameter `directory` names the directory that the session starts in (docs/spec/tab-directory.md). It is refused, with no session,
   // when it is not an absolute path, and without it the start follows the origin rule below.
   const paramDirectory = tab.params?.directory ?? null;
+  // The directory member of the launch of the tab, which terminal.session.restart replaces.
+  let launchDirectory = paramDirectory;
   if (paramDirectory !== null && !isAbsolutePath(paramDirectory)) {
     throw new Error(`tab directory must be an absolute path: ${paramDirectory}`);
   }
@@ -3351,8 +3373,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
 
   // 사이드카는 세션을 끝낼 때 전송 그림을 놓는다. 영역을 먼저 떼므로 그 전에 보낸 프레임은 뗀 영역에서 stale 로 답하고,
   // 붙은 영역이 놓인 그림을 notFound 로 표시하지 못하는 일이 없다(core docs/spec/plugins.md#surface-module-ownership).
-  // The actions of the tab, which the registration below creates when the page gives the bar.
-  let tabActions = null;
+
 
   async function endSession() {
     await detachRegions();
@@ -3518,6 +3539,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
           resolveError("session");
         } else {
           launch = next;
+          launchDirectory = nextDirectory;
           shownTarget = targetOf(next, nextShell);
           directory = directoryOf(nextDirectory);
           working = directory;
@@ -3547,6 +3569,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       } finally {
         restartWait = null;
         restarting = false;
+        syncEnded();
       }
       return null;
     });
@@ -3577,14 +3600,19 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     if (actions) {
       tabActions = createTerminalActions({ tab: id, bar: actions.bar, status: runtime.status,
         // A press runs terminal.action.run, which only records the press, so its one refusal is an action that a clear removed.
-        bind: (button, params) => expose.bind(button, "terminal.action.run", params, { failed: () => {} }) });
+        bind: (button, params) => expose.bind(button, "terminal.action.run", params, { failed: () => {} }),
+        // The restart button starts the launch of the tab again; its refusal is shown as the error of a command of the person.
+        restart: (button, params) => expose.bind(button, "terminal.session.restart", params, { failed: (error) => reportInputError(error) }) });
       await Promise.all([
         expose.command("terminal.action.set", tabActions.set),
         expose.command("terminal.action.clear", tabActions.clear),
         expose.command("terminal.action.run", tabActions.run),
         expose.status("terminal.actions", tabActions.read, tabActions.watch),
         expose.element("terminal.action", tabActions.elements),
+        expose.element("terminal.ended", tabActions.endedElements),
+        expose.element("terminal.restart", tabActions.restartElements),
       ]);
+      syncEnded();
     }
     // 진단 측정: 현재 세션에서 마스터가 쓰고 자식이 아직 읽지 않은 입력 바이트 수와 reader 가 읽은
     // 자식 출력 누적 바이트 수를 한 번의 왕복으로 사이드카에 묻는다.

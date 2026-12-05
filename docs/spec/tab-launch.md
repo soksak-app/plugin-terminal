@@ -44,6 +44,17 @@ follow the new session, such as the resume of the conversation that ended.
 
 ## Ended sessions
 
+A session ends when its program or shell exits, when the owned session that the tab shows ends, or by the answers below.
+
+- The tab keeps the screen of the session and shows over the terminal, in the overlay `actions`, the notice `세션이 끝났습니다` (element
+  `terminal.ended`). A tab of its own session that is not deferred also shows the button `다시 시작` (element `terminal.restart`), whose
+  press runs `terminal.session.restart` with the launch of the tab. The tab of an owned session has no launch of its own and shows the
+  notice only; the plugin that owns its session can set an action on the tab ([tab actions](tab-actions.md)). The notice leaves when a
+  new session opens.
+- The end is no error of the tab: nothing is shown through the error display, and no text names a session identifier.
+- The page sends no input to an ended session. The input of the person is dropped and written to the log as `input.ended`; the input of
+  a caller, such as `terminal.input`, `terminal.paste` or `terminal.submit`, is refused with `the session of this tab has ended`.
+
 The sidecar sends no `exit` event to a page that starts after the session of its surface ended, and answers its requests instead:
 
 - `surface <id> has no live session: its surface actor has ended` to a page that starts again in the same run of the service, such as

@@ -39,7 +39,9 @@ const css = `:host{display:block;height:100%;background:transparent;color:var(--
 .action{font:12px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--edge);border-radius:6px;
 padding:1px 8px;cursor:pointer;white-space:nowrap}
 .action:hover{border-color:var(--rail)}.action:focus-visible{outline:2px solid var(--rail);outline-offset:1px}
-.action:disabled{cursor:progress;opacity:.6}`;
+.action:disabled{cursor:progress;opacity:.6}
+.ended{font:12px/1.5 system-ui,sans-serif;color:var(--muted,var(--fg));background:var(--card);border:1px solid var(--edge);border-radius:6px;
+padding:1px 8px;white-space:nowrap}`;
 
 /** Mounts the terminal of one view into root: the composition of the declared region and overlays, and the terminal session. */
 export async function mount(root, context) {

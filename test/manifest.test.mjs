@@ -106,7 +106,7 @@ test("the terminal exposes its session, state, input, preedit, paste, file drop,
   const names = (kind) => manifest.exposes[kind].map((entry) => entry.name).sort();
   assert.deepEqual(names("status"), ["terminal.actions", "terminal.activity", "terminal.compose", "terminal.cursor", "terminal.messages", "terminal.program", "terminal.program-state", "terminal.screen", "terminal.session", "terminal.state"]);
   assert.deepEqual(names("commands"), ["terminal.action.clear", "terminal.action.run", "terminal.action.set", "terminal.close", "terminal.copy", "terminal.cursor.set", "terminal.drop", "terminal.focus", "terminal.image.inline.delete", "terminal.input", "terminal.link.open", "terminal.messages.read", "terminal.messages.wait", "terminal.paste", "terminal.process.list", "terminal.screen.read", "terminal.screen.rows", "terminal.screen.scroll.read", "terminal.scrollback.set", "terminal.session.restart", "terminal.session.stage", "terminal.session.start", "terminal.submit"]);
-  assert.deepEqual(names("element"), ["terminal.action", "terminal.scrollbar", "terminal.scrollbar.thumb", "terminal.view"]);
+  assert.deepEqual(names("element"), ["terminal.action", "terminal.ended", "terminal.restart", "terminal.scrollbar", "terminal.scrollbar.thumb", "terminal.view"]);
 });
 
 // The messages of core docs/spec/messaging.md#path-of-the-reads: the reads take the cursor {after, registration}, and the status

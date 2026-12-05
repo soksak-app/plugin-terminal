@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P265: session이 끝난 tab은 화면을 지키고 터미널 위에 `세션이 끝났습니다`를, 자기 session의 tab이면 버튼 `다시 시작`을 보인다. 끝남은 오류를 보이지 않고, 사람의 입력은 버리며, 호출자의 입력은 `the session of this tab has ended`로 거부한다. 전에는 소유 session의 tab이 session 식별자를 담은 토스트를 보였다.
 - P263: `terminal.session.restart {program?, args?, directory?}`, 소유 session의 tab이면 `{session}`은 session이 끝난 tab에서 같은 tab으로 새 session을 시작한다. launch를 tab parameter에 담고, 끝난 surface를 닫고, tab의 role을 새 프로그램에 다시 주며, 새 session이 열릴 때 답한다([tab launch](docs/spec/tab-launch.ko.md)). page가 시작하기 전에 session이 끝난 surface에 대한 sidecar의 답은 page의 session을 끝낸다. 전에는 그 답을 `exited` false인 오류로 보였다.
 - P262: version은 0.0.66이다. 완료된 ID P261을 release하고, VT sidecar 0.0.53을 요구하며, 0.0.65처럼 core 0.0.63을 요구한다.
 - P261: `terminal.session`의 `alternate`는 탭의 영역이 frame을 그리지 않는 동안에도 엔진이 보이는 화면을 따른다. 페이지는 사이드카가 상태를 바꾸는 출력마다 보내는 `alternate` 이벤트를 적용하고, `@soksak/sidecar-vt-alacritty` `^0.0.53`을 요구한다. 전에는 가려진 창이나 숨은 탭의 claude나 codex 탭이 `active: false`를 보고했다.

@@ -151,6 +151,24 @@
       },
       "description": "A wheel gesture over the terminal: its vertical move and unit, the cell height, the whole lines it sends (0 for a move smaller than a line) and the carry that waits for the next move."
     },
+    "plugin.terminal.input.ended": {
+      "layer": "plugin",
+      "class": "input",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "description": "An input of the person reached a tab whose session ended; the page dropped it and sent nothing."
+    },
     "plugin.terminal.input.flush": {
       "layer": "plugin",
       "class": "input",

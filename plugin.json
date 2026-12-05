@@ -2333,6 +2333,14 @@
         "name": "terminal.action",
         "description": "A button of an action that a plugin set on the tab with terminal.action.set, in the order of the sets; data-action holds the id of the action.",
         "many": true
+      },
+      {
+        "name": "terminal.ended",
+        "description": "The notice over the terminal that the session of the tab ended, shown while it has ended (docs/spec/tab-launch.md#ended-sessions)."
+      },
+      {
+        "name": "terminal.restart",
+        "description": "The button of the notice of an ended session of a tab of its own session; a press runs terminal.session.restart with the launch of the tab."
       }
     ]
   }

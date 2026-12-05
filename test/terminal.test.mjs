@@ -2878,7 +2878,7 @@ test("input refused by a session that ended is an error and is not sent again", 
     "the ended session is not reopened and the input is not sent again");
 });
 
-test("an owned session that ends sends no request of its tab, and each later input is refused through the tab error (P227)", { timeout: 10000 }, async () => {
+test("an owned session that ends sends no request of its tab, shows no error, and each later input of a caller is refused", { timeout: 10000 }, async () => {
   MockResizeObserver.reset();
   const log = capturedLog();
   // core.sessions is followed through the status watch of the runtime; sessions(value) delivers its value to the watch.
@@ -2904,21 +2904,21 @@ test("an owned session that ends sends no request of its tab, and each later inp
   sessions([{ session: "owned-1", plugin: "@soksak/terminal", owner: "test-session", shownBy: "test-session", program: null, params: null }]);
   sessions([]);
   const sentAfterEnd = sidecar.getMessages().length;
-  // The end is shown once through the error display of the tab.
-  assert.deepEqual(tabErrors, ["terminal session owned-1 has ended"], "the end is shown once through the tab error");
+  // The end is no error of the tab: the tab shows that its session ended (docs/spec/tab-launch.md#ended-sessions).
+  assert.deepEqual(tabErrors.filter((text) => text !== null), [], "the end shows no error");
 
   // A setting change applies to the page only: it sends nothing and shows no error.
   settingsListener({ ...SHELL_SETTINGS.read(), shell: "login", "cursor.shape": "underline" });
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(sidecar.getMessages().slice(sentAfterEnd).map(({ body }) => body.operation), [],
     "a setting change after the end sends no request of the ended owned session");
-  assert.deepEqual(tabErrors, ["terminal session owned-1 has ended"], "a setting change after the end shows no error");
+  assert.deepEqual(tabErrors.filter((text) => text !== null), [], "a setting change after the end shows no error");
 
-  // Only a user input is refused, and the refusal is an error of the tab.
-  await assert.rejects(expose.getCommand("terminal.input")({ bytes: "late" }), /owned-1 has ended/);
+  // The input of a caller is refused with the end, which names no internal session, and is no error of the tab.
+  await assert.rejects(expose.getCommand("terminal.input")({ bytes: "late" }), /^Error: the session of this tab has ended$/);
   assert.deepEqual(sidecar.getMessages().slice(sentAfterEnd).map(({ body }) => body.operation), [],
     "the refused input is not sent to the ended owned session");
-  assert.ok(tabErrors.some((text) => text.includes("owned-1 has ended")), "the refused input is an error of the tab");
+  assert.deepEqual(tabErrors.filter((text) => text !== null), [], "the refused input is no error of the tab");
   assert.equal(expose.getStatus("terminal.session").readFn().exited, true, "the session is ended");
 });
 
