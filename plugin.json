@@ -376,7 +376,7 @@
     }
   ],
   "dependencies": {
-    "@soksak/sidecar-vt-alacritty": "^0.0.53"
+    "@soksak/sidecar-vt-alacritty": "^0.0.54"
   },
   "sessions": true,
   "background": {

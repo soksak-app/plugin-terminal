@@ -1312,11 +1312,10 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     refusedInputs += held.length;
   };
 
-  // The answers of the sidecar for a surface whose session ended while no page showed it, which sends no exit event to this page: the
-  // first for a page that starts again in the same run of the service, such as a reload of the view, and the second for the page of a
-  // window that starts again while the service stays (docs/spec/tab-launch.md#ended-sessions).
-  const isEndedAnswer = (error) => error === `surface ${id} has no live session: its surface actor has ended`
-    || error === "persistent surface actor closed before reconnect";
+  // The answers of the sidecar that tell that the session of the surface ended (docs/spec/tab-launch.md#ended-sessions): sessionEnded,
+  // which a surface whose session ended answers to a request of its program, and the answer of a surface whose actor a failure ended.
+  const isEndedAnswer = (error) => error === "sessionEnded"
+    || error === `surface ${id} has no live session: its surface actor has ended`;
   // The session has ended: the error of the earlier answers of the same end is resolved, and a restart that waits for its new session
   // is refused with the answer.
   const endByAnswer = (error) => {
@@ -1436,8 +1435,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   // its dispatch from the attachment of the region, and nothing holds one. The region refuses on("input").
   // Edit 메뉴 동작은 선언된 명령을 레지스트리로 실행한다(docs/spec/terminal-runtime.md).
   const ACTIONS = { paste: "terminal.paste", copy: "terminal.copy" };
-  // Attaches the image region with its handlers: at the start of the view, and again for the session that a restart opens, whose
-  // surface receives the configuration of the region only from its attachment (docs/spec/tab-launch.md).
+  // Attaches the image region with its handlers at the start of the view.
   const attachRegion = async () => {
     region = await attachImage(view, "view", { input: traced("input", receiveInput) });
     if (!region) throw new Error("Failed to attach image region");
@@ -1882,12 +1880,18 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     }
     return true;
   };
+  // True for the open of terminal.session.restart, the only open that starts the next session of a surface whose session ended; the
+  // open of each start of the page does not, so a reload or a restart of the application starts no ended program again
+  // (vt-core.md#ended-surface of the sidecar).
+  let restartOpen = false;
   const openSession = () => {
     if (ownedSession !== null) return attachOwnedSession(ownedSession);
     const target = startedEnv === null ? shownTarget : { ...shownTarget, env: startedEnv };
     runtime.log.info("session.open", { ...shownTarget, environment: startedEnv?.length ?? 0, directory: working });
+    const restart = restartOpen;
+    restartOpen = false;
     return terminal.send(id, { operation: "open", image: "view", ...target,
-      ...(working === null ? {} : { directory: working }) });
+      ...(working === null ? {} : { directory: working }), ...(restart ? { restart: true } : {}) });
   };
   const settingsPolicy = () => {
     const values = settings.read();
@@ -2082,7 +2086,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       entry.resolve(body);
     } else if (isEndedAnswer(body.error)) {
       // A request of the messages of a surface whose session ended is no error of the tab: the session has ended.
-      endByAnswer(body.error);
+      endByAnswer(body.error === "sessionEnded" ? SESSION_ENDED : body.error);
       entry.reject(new DOMException(`${entry.name}: the session of the tab has ended`, "AbortError"));
     } else if (typeof body.error === "string") entry.reject(new Error(`${entry.name}: ${body.error}: ${body.reason}`));
     else entry.resolve(body);
@@ -2801,15 +2805,23 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
         cellWidth: body.cellWidth,
         cellHeight: body.cellHeight,
         unsupported: session.unsupported,
-        // A state event names a running session. It also follows a reconnect and a resize, so it
-        // keeps the held input, which the sidecar reports when it changes and at a reconnect.
-        exited: false,
+        // A state event names the session of the surface, whose ended member tells whether it ended: a surface whose session ended
+        // keeps its screen and answers a configure with ended true (vt-core.md#ended-surface of the sidecar). It also follows a
+        // reconnect and a resize, so it keeps the held input, which the sidecar reports when it changes and at a reconnect.
+        exited: body.ended === true,
       };
       resolveError("state");
       // A state event follows a resize and carries the rows, which the thumb shows.
       drawScrollbar();
       if (body.cursor !== undefined) applyCursor(body.cursor, { ...body.cursor, frame: null, render: null, caret: null, preedit: body.cursor.preedit ?? null });
-      openSessionGate("state");
+      if (body.ended === true) {
+        discardUnanswered("session-ended");
+        session = { ...session, inputHeld: null };
+        changed("session");
+        settleRestart("the session of this tab has ended");
+      } else {
+        openSessionGate("state");
+      }
     } else if (body.event === "session") {
       if (typeof body.sessionId !== "string" || body.sessionId.length === 0) {
         reportInputError("invalid persistent session event", "session");
@@ -3277,7 +3289,10 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       setError("open", message);
       failSession(message);
     } else if (isEndedAnswer(body.error)) {
-      endByAnswer(body.error);
+      endByAnswer(body.error === "sessionEnded" ? SESSION_ENDED : body.error);
+    } else if (body.error === "sessionRunning") {
+      // An open with restart on a surface whose session runs starts nothing; the restart that sent it is refused with the reason.
+      settleRestart(typeof body.reason === "string" ? body.reason : "the session of this tab runs");
     } else if (body.error === "Session not open" && body.request !== undefined && !session.exited) {
       requeueRefused(body.request);
     } else if (body.error) {
@@ -3529,11 +3544,10 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
       try {
         await tab.replaceParams(replaced);
         runtime.log.info("session.restart", owned ? { session: params.session } : { ...targetOf(next, nextShell), directory: nextDirectory });
-        await detachRegions();
-        // The surface of an owned session that ended takes requests again: its close ends what the sidecar holds of it.
-        if (owned) endedSession = null;
-        await terminal.send(id, { operation: "close" });
+        // The surface of the ended session stays with its image: the attach of the new owned session, or the open with restart, starts
+        // the next session in it (vt-core.md#ended-surface of the sidecar).
         if (owned) {
+          endedSession = null;
           ownedSession = params.session;
           ownedListed = false;
           resolveError("session");
@@ -3562,7 +3576,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
         changed("session");
         // The command answers when the new session opens, or with the reason that it does not open, both told by the sidecar.
         const opened = new Promise((resolve, reject) => { restartWait = { resolve, reject }; });
-        await attachRegion();
+        restartOpen = !owned;
         await rerunBootstrap();
         registerMessages();
         await opened;

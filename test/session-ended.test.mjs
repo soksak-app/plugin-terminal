@@ -43,3 +43,34 @@ test("an ended session shows no error, does not send the input of the person, an
   assert.deepEqual(requests(view, "tab.error").filter((text) => text !== null), [], "an ended session is no error of the tab");
   assert.equal((await view.exposure.read("terminal.session")).error ?? null, null);
 });
+
+// The VT sidecar 0.0.54 keeps a surface whose session ended (vt-core.md#ended-surface of the sidecar): a configure answers its state with
+// ended true, an input answers sessionEnded, and only an open with restart starts the next session in the same surface.
+test("a state of an ended surface marks the session ended, and an input that it refuses with sessionEnded shows no error", async (t) => {
+  const view = await openTerminal(t, { params: { program: "claude" } });
+  await sidecarState(view, { ...STATE, ended: true });
+  assert.equal((await view.exposure.read("terminal.session")).exited, true, "the state of an ended surface is an ended session");
+  assert.equal(notice(view).textContent, "세션이 끝났습니다");
+  await sidecarState(view, { error: "sessionEnded", reason: "the session of surface terminal-1 has ended", request: { operation: "input" } });
+  assert.deepEqual(requests(view, "tab.error").filter((text) => text !== null), []);
+  assert.equal((await view.exposure.read("terminal.session")).error ?? null, null);
+});
+
+test("a restart sends open with restart on the same surface, and the state of the new session opens it", async (t) => {
+  let restarted = false;
+  const view = await openTerminal(t, {
+    params: { program: "claude", directory: "/work/app" },
+    sidecar: (body) => (body.operation === "open" && body.restart === true ? (restarted = true, { reply: { ...STATE, sessionId: "s-2", ended: false } }) : null),
+  });
+  await sidecarState(view, STATE);
+  await sidecarState(view, { event: "exit" });
+  const before = sidecarSends(view).length;
+  await view.bridge.runCommand("terminal.session.restart", { program: "claude", args: ["--resume", "s-1"], directory: "/work/app" });
+  await view.settled();
+  const sent = sidecarSends(view).slice(before).map(({ body }) => body);
+  assert.equal(restarted, true);
+  assert.equal(sent.some((body) => body.operation === "close"), false, "the ended surface is not closed");
+  assert.deepEqual(sent.find((body) => body.operation === "open"),
+    { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"], directory: "/work/app", restart: true });
+  assert.equal((await view.exposure.read("terminal.session")).exited, false);
+});

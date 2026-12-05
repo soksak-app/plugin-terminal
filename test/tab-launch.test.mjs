@@ -1,6 +1,6 @@
 // Checks terminal.session.restart (docs/spec/tab-launch.md): a tab whose session ended starts a new session with the launch of the call,
-// the program, the arguments and the directory, in the same tab: the page closes the ended session, attaches its region again, whose
-// attachment configures the surface of the new session, opens the new launch, and names it in the tab parameters for a restore.
+// the program, the arguments and the directory, in the same tab: the page opens the new launch with restart on the surface that kept the
+// ended session and its image (vt-core.md#ended-surface of the sidecar), and names it in the tab parameters for a restore.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compositionCalls, openTerminal, requests, sidecarSends, sidecarState } from "./fixtures/view-page.mjs";
@@ -16,17 +16,14 @@ test("a tab whose program ended starts the new launch in the same tab and names 
   const view = await openTerminal(t, { params: { program: "claude", args: ["--model", "opus"], directory: "/work/old", title: "agent" }, sidecar: answering });
   await sidecarState(view, { event: "exit" });
   const before = operations(view).length;
-  const created = compositionCalls(view).filter(([method]) => method === "composition.create").length;
+  const created = compositionCalls(view).length;
   assert.equal(await view.bridge.runCommand("terminal.session.restart", RESUME), null);
   await view.settled();
   assert.deepEqual(requests(view, "tab.params"), [{ params: { title: "agent", ...RESUME } }], "the launch members are replaced and the title is kept");
   const after = operations(view).slice(before);
-  assert.deepEqual(after.slice(0, 2), ["close", "open"], "the ended session is closed before the new one opens");
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME });
-  const calls = compositionCalls(view).map(([method]) => method);
-  assert.equal(calls.filter((method) => method === "composition.dispose").length, 1, "the region of the ended session is detached");
-  assert.equal(calls.filter((method) => method === "composition.create").length, created + 1, "the region is attached again for the new session");
-  assert.ok(calls.lastIndexOf("composition.dispose") < calls.lastIndexOf("composition.create"));
+  assert.equal(after.includes("close"), false, "the surface of the ended session stays");
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME, restart: true });
+  assert.equal(compositionCalls(view).length, created, "the region stays attached");
   assert.deepEqual(view.events.filter(({ event }) => event === "session.restart").map(({ fields }) => fields),
     [{ program: RESUME.program, args: RESUME.args, directory: RESUME.directory }]);
   // The command answered after the new session answered with its state, and the tab shows a running session again.
@@ -39,7 +36,7 @@ test("a launch without program starts the shell of the setting, and an absent me
   await view.bridge.runCommand("terminal.session.restart", {});
   await view.settled();
   assert.deepEqual(requests(view, "tab.params"), [{ params: { title: "agent" } }]);
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", shell: "/bin/zsh" });
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", shell: "/bin/zsh", restart: true });
 });
 
 test("a shell tab whose shell ended starts a program", async (t) => {
@@ -48,7 +45,7 @@ test("a shell tab whose shell ended starts a program", async (t) => {
   await view.bridge.runCommand("terminal.session.restart", { program: "claude", args: ["--resume", "s-1"] });
   await view.settled();
   assert.deepEqual(requests(view, "tab.params"), [{ params: { program: "claude", args: ["--resume", "s-1"] } }]);
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"] });
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", program: "claude", args: ["--resume", "s-1"], restart: true });
 });
 
 test("a tab whose session runs is refused, and nothing changes", async (t) => {
@@ -90,9 +87,8 @@ test("a launch that a tab start would refuse is refused with the same text, and 
   assert.equal(sidecarSends(view).length, before);
 });
 
-// A tab whose session ended while no page showed it, such as an ended tab of a window that starts again while the service of the sidecar
-// stays, receives the answer of the sidecar that its surface holds no live session (vt-core.md#owned-sessions of the sidecar), not an exit
-// event; the page reads that answer as the end of the session, so the tab shows an ended session and a restart starts a new one.
+// A surface whose actor a failure ended answers that it holds no live session (vt-core.md#owned-sessions of the sidecar); the page reads
+// that answer as the end of the session, so the tab shows an ended session and a restart starts a new one.
 test("the answer that the surface has no live session ends the session of the tab, and a restart starts a new one", async (t) => {
   const view = await openTerminal(t, { params: { program: "claude" }, sidecar: answering });
   await sidecarState(view, { error: "surface terminal-1 has no live session: its surface actor has ended" });
@@ -101,7 +97,7 @@ test("the answer that the surface has no live session ends the session of the ta
   assert.equal(ended.error ?? null, null, "an ended session is no sidecar error");
   await view.bridge.runCommand("terminal.session.restart", RESUME);
   await view.settled();
-  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME });
+  assert.deepEqual(opens(view).at(-1), { operation: "open", image: "view", ...RESUME, restart: true });
 });
 
 test("the answer that another surface has no live session does not end the session of the tab", async (t) => {
@@ -110,18 +106,10 @@ test("the answer that another surface has no live session does not end the sessi
   assert.equal((await view.exposure.read("terminal.session")).exited, false);
 });
 
-test("the answer of a window that starts again while the service stays ends the session of the tab", async (t) => {
-  const view = await openTerminal(t, { params: { program: "claude" } });
-  await sidecarState(view, { error: "persistent surface actor closed before reconnect" });
-  const ended = await view.exposure.read("terminal.session");
-  assert.equal(ended.exited, true);
-  assert.equal(ended.error ?? null, null);
-});
-
 test("a restart whose new session does not open is refused with the answer of the sidecar", async (t) => {
   const refusals = [
     { error: "openFailed", reason: "program not found: claude" },
-    { error: "persistent surface actor closed before reconnect" },
+    { error: "sessionRunning", reason: "the session of surface terminal-1 runs" },
   ];
   for (const refusal of refusals) {
     await t.test(refusal.error, async (t) => {
@@ -133,7 +121,7 @@ test("a restart whose new session does not open is refused with the answer of th
       await sidecarState(view, { event: "exit" });
       restarted = true;
       await assert.rejects(view.bridge.runCommand("terminal.session.restart", { program: "claude" }),
-        new RegExp(refusal.reason === undefined ? refusal.error : `session open failed: ${refusal.reason}`, "u"));
+        new RegExp(refusal.error === "openFailed" ? `session open failed: ${refusal.reason}` : refusal.reason, "u"));
       await view.close();
     });
   }

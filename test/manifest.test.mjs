@@ -158,11 +158,12 @@ test("the image region declares the copy presentation mode", { timeout: 1000 }, 
 // line guard reads a control character of inserted text as its key, so a Ctrl-C of terminal.input discards an untracked line (S269, P233);
 // 0.0.49 accepts an open without image after a reconnect (S271, P234); 0.0.51 answers a drawing state of a lower generation (S273) and
 // ends a client that closed its connection without an error (S275, P235); the plugin requires 0.0.53, which sends the state of the
-// alternate screen after each output that changes it, also while the region draws no frame (S296, P261). An installation keeps the
+// alternate screen after each output that changes it, also while the region draws no frame (S296, P261), and 0.0.54, which keeps the
+// surface of an ended session with its last screen and starts its next session at an open with restart (P266). An installation keeps the
 // sidecar version in use while it satisfies every range, so only a raised lower bound installs a newer sidecar (core
 // docs/spec/installation.md#version-selection).
-test("the plugin requires the VT sidecar release that sends the state of the alternate screen without a frame (P151, P217, P233, P234, P235, P261)", { timeout: 1000 }, () => {
-  assert.deepEqual(manifest.dependencies, { "@soksak/sidecar-vt-alacritty": "^0.0.53" });
+test("the plugin requires the VT sidecar release that keeps the surface of an ended session (P151, P217, P233, P234, P235, P261, P266)", { timeout: 1000 }, () => {
+  assert.deepEqual(manifest.dependencies, { "@soksak/sidecar-vt-alacritty": "^0.0.54" });
 });
 
 test("the tabs name the status terminal.program-state as their program state (P211)", { timeout: 1000 }, () => {

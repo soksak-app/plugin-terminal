@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P266: page는 끝난 session의 surface를 마지막 화면과 함께 지키는 VT sidecar `^0.0.54`를 요구한다. 각 `state`의 `ended`를 `exited`로, 답 `sessionEnded`를 끝으로 읽고, `terminal.session.restart`는 그 surface에서 `open {restart: true}`로 다음 session을 시작한다. 전에는 끝난 tab이 숨겼다 보이거나 크기가 바뀐 뒤 아무것도 그리지 않았고, application을 다시 시작한 뒤 모든 요청을 거부했다.
 - P265: session이 끝난 tab은 화면을 지키고 터미널 위에 `세션이 끝났습니다`를, 자기 session의 tab이면 버튼 `다시 시작`을 보인다. 끝남은 오류를 보이지 않고, 사람의 입력은 버리며, 호출자의 입력은 `the session of this tab has ended`로 거부한다. 전에는 소유 session의 tab이 session 식별자를 담은 토스트를 보였다.
 - P263: `terminal.session.restart {program?, args?, directory?}`, 소유 session의 tab이면 `{session}`은 session이 끝난 tab에서 같은 tab으로 새 session을 시작한다. launch를 tab parameter에 담고, 끝난 surface를 닫고, tab의 role을 새 프로그램에 다시 주며, 새 session이 열릴 때 답한다([tab launch](docs/spec/tab-launch.ko.md)). page가 시작하기 전에 session이 끝난 surface에 대한 sidecar의 답은 page의 session을 끝낸다. 전에는 그 답을 `exited` false인 오류로 보였다.
 - P262: version은 0.0.66이다. 완료된 ID P261을 release하고, VT sidecar 0.0.53을 요구하며, 0.0.65처럼 core 0.0.63을 요구한다.

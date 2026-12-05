@@ -2923,8 +2923,8 @@ test("an owned session that ends sends no request of its tab, shows no error, an
 });
 
 // A tab of an owned session that ended shows a new owned session of the same tab with terminal.session.restart {session}: the page
-// names it in the tab parameters, closes the ended surface, attaches its region again and attaches to the new session, and an end of
-// the new session ends it again (docs/spec/tab-launch.md#owned-sessions).
+// names it in the tab parameters and attaches to the new session on the surface that kept the ended one, and an end of the new session
+// ends it again (docs/spec/tab-launch.md).
 test("a tab of an owned session that ended shows a new owned session that a restart names", { timeout: 10000 }, async () => {
   MockResizeObserver.reset();
   const log = capturedLog();
@@ -2955,7 +2955,7 @@ test("a tab of an owned session that ended shows a new owned session that a rest
   assert.equal(await restart({ session: "owned-2" }), null, "the restart answers when the new session is attached");
   assert.deepEqual(tab.calls.filter(([kind]) => kind === "params"), [["params", { title: "soul", session: "owned-2" }]]);
   const operations = sidecar.getMessages().slice(before).map(({ body }) => body.operation).filter(Boolean);
-  assert.deepEqual(operations.slice(0, 2), ["close", "attach"], "the ended surface is closed before the new session is attached");
+  assert.deepEqual(operations.slice(0, 1), ["attach"], "the new session is attached on the surface that kept the ended one");
   assert.deepEqual(sidecar.getMessages().slice(before).find(({ body }) => body.operation === "attach").body, { operation: "attach", session: "owned-2" });
   assert.equal(expose.getStatus("terminal.session").readFn().exited, false);
   assert.equal(expose.getStatus("terminal.session").readFn().error ?? null, null, "the end of the earlier session is no longer shown");
