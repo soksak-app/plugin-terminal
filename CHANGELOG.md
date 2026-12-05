@@ -1,5 +1,6 @@
 # Changelog
 
+- P272: The copy of the shared program status cases is the current core file, and each case checks `terminal.program-state` against its `program` (core F1876).
 - P271: `rows` and `cols` of `terminal.session` follow the size of each screen that the page applies, so a page that reattached to a running session while its region was hidden names the size of that session, not 24 and 80.
 - P264: The version is 0.0.67. It releases the completed IDs P263, P265, P266 and P267 and requires the VT sidecar 0.0.54 and core 0.0.63.
 - P267: The bar of the notice of an ended session and of the actions of the tab is a strip above the terminal, and the terminal region begins below it while it shows, so it covers no row of the screen; it covered the first rows at the top right before.

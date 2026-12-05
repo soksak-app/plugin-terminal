@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P272: 공유 program status case 사본은 현재 core 파일이고, 각 case는 `terminal.program-state`를 그 `program`과 비교한다(core F1876).
 - P271: `terminal.session`의 `rows`와 `cols`는 페이지가 적용하는 각 화면의 크기를 따르므로, 영역이 숨겨진 동안 실행 중인 세션에 다시 붙은 페이지도 24와 80이 아니라 그 세션의 크기를 말한다.
 - P264: 버전은 0.0.67이다. 완료된 ID P263, P265, P266, P267을 담고, VT sidecar 0.0.54와 core 0.0.63을 요구한다.
 - P267: 끝난 session의 안내와 tab 동작의 막대는 terminal 위의 띠이고, 보이는 동안 terminal 영역은 그 아래에서 시작하므로 화면의 어느 행도 덮지 않는다. 전에는 오른쪽 위에서 첫 행들을 덮었다.
