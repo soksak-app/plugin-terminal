@@ -32,22 +32,20 @@ test("release.yml runs make pack", () => {
   assert.ok(targets.includes("pack"), `release.yml runs make pack (targets: ${targets.join(", ") || "none"})`);
 });
 
-// A person starts the release (gh workflow run release.yml --ref main), and a push to main runs only ci.yml. The release
-// runs ci.yml and the release gate, and writes the release with pnpm pack; it downloads
-// no core release, and no workflow checks out another repository; the plugin declares no dependency on the plugin API of core
+// A person starts the release (gh workflow run release.yml --ref main), and ci.yml runs only when the release calls it or a
+// person starts it (core docs/spec/installation.md#release-checks). The release runs ci.yml and the release gate, and writes
+// the release with pnpm pack; it downloads no core release, and no workflow checks out another repository; the plugin declares no dependency on the plugin API of core
 // (core docs/spec/plugins.md).
 const RELEASE_TEXT = readFileSync(path.join(ROOT, ".github", "workflows", "release.yml"), "utf8");
 const PACKAGE = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
-test("a person starts the release, a push to main runs only the checks, and the release runs ci.yml and the release gate", { timeout: 1000 }, () => {
+test("a person starts the release, ci.yml runs only when the release calls it or a person starts it, and the release runs ci.yml and the release gate (P276)", { timeout: 1000 }, () => {
   assert.match(RELEASE_TEXT, /^on:\n {2}workflow_dispatch:\n(?! )/m, "release.yml must start only on workflow_dispatch");
   assert.doesNotMatch(RELEASE_TEXT, /^ {2}push:/m, "release.yml must not start on a push");
   assert.doesNotMatch(RELEASE_TEXT, /^\s*tags:/m, "release.yml must not start on a pushed tag");
   assert.match(RELEASE_TEXT, /^\s*uses: \.\/\.github\/workflows\/ci\.yml$/m, "release.yml must run ci.yml as its checks");
   const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
-  assert.match(ci, /^on:\n(?: {2}.+\n)* {2}workflow_call:/m, "ci.yml must be callable by release.yml");
-  assert.match(ci, /^on:\n {2}push:\n {4}branches: \[main\]\n/m, "ci.yml must run on a push to main");
-  assert.match(ci, /github\.event_name == 'push' && github\.event\.before/, "the pushed range step must run only on a push or a pull request");
+  assert.match(ci, /^on:\n {2}workflow_call:\n {2}workflow_dispatch:\n(?! )/m, "ci.yml must start only when release.yml calls it or a person starts it");
   assert.match(RELEASE_TEXT, /sok-check release package\.json docs\/features\.md/, "release.yml must run the release gate");
   assert.match(RELEASE_TEXT, /git ls-remote origin refs\/heads\/main/, "the release must require the run commit to be the head of main");
   assert.match(RELEASE_TEXT, /git ls-remote --tags origin "refs\/tags\/v\$VERSION"/, "the release must require the tag to be absent");

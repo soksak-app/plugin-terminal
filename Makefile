@@ -1,5 +1,5 @@
 # terminal plugin repository 의 test 와 pack(docs/features.md). pack 은 pnpm pack 으로 release 를 쓴다.
-.PHONY: install test test-app check check-app check-manifest check-timers create-dev-links pack check-candidate-install check-push install-hooks test-app-agent-role
+.PHONY: install test test-app check check-app check-manifest check-timers create-dev-links pack check-candidate-install check-range install-hooks test-app-agent-role
 
 # The installation stage (core docs/spec/plugins.md#repositories): it installs the locked dependencies; the tests, checks and packs consume them without installing.
 install:
@@ -73,12 +73,12 @@ check-candidate-install:
 	@test -n "$(EXPECTED_VT_VERSION)" || { echo "make check-candidate-install SOK=<sok> REGISTRY=<folder> EXPECTED_TERMINAL_VERSION=<version> PREVIOUS_VT_VERSION=<version> EXPECTED_VT_VERSION=<version>" >&2; exit 2; }
 	SOK="$(SOK)" CANDIDATE_REGISTRY="$(REGISTRY)" EXPECTED_TERMINAL_VERSION="$(EXPECTED_TERMINAL_VERSION)" PREVIOUS_VT_VERSION="$(PREVIOUS_VT_VERSION)" EXPECTED_VT_VERSION="$(EXPECTED_VT_VERSION)" node scripts/check-candidate-install.mjs
 
-# The checks that a push needs: the commit messages and the checklist history of the pushed range, because a published commit
-# is kept; CI runs the tests and checks on the pushed commits.
-# RANGE holds the commits of the pushed refs; the pre-push hook sets it, and it defaults to origin/main..HEAD.
-check-push:
-	pnpm exec sok-check commits "$(or $(RANGE),origin/main..HEAD)"
-	pnpm exec sok-check docs --range "$(or $(RANGE),origin/main..HEAD)"
+# The commit messages and the checklist history of RANGE, because a published commit is kept. CI runs it on the commits since the
+# previous release tag (core docs/spec/installation.md#release-checks). Example: make check-range RANGE=origin/main..HEAD
+check-range:
+	@test -n "$(RANGE)" || { echo "make check-range RANGE=<revision range>" >&2; exit 2; }
+	pnpm exec sok-check commits "$(RANGE)"
+	pnpm exec sok-check docs --range "$(RANGE)"
 
 # Sets this repository to use .githooks, which checks commit messages and records at commit time.
 install-hooks:
