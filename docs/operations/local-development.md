@@ -17,7 +17,7 @@ leaves, so the instance runs what an installation would run. No local registry i
 | VT sidecar | `make release` of the sidecar repository (`npm pack` of its built folder) | `<config dir>/sidecars/soksak-sidecar-vt-alacritty/<version>/<platform>/`, with the modes of the release |
 | core (mygo) | the application bundle | the bundle that the instance starts; it serves the plugin API to the pages and views from the core root that `sok-mygo` embeds |
 
-`<config dir>/plugins/installed.json` holds the record that the installer writes (core `docs/spec/installation.md#installation-layout`):
+`<config dir>/plugins/installed.json` holds the record that the installer writes (core [installation layout](https://github.com/soksak-app/core/blob/main/docs/spec/installation.md#installation-layout)):
 `terminal: {version, path: "plugins/terminal/<version>", enabled: true, sidecars: {"@soksak/sidecar-vt-alacritty": "<range of plugin.json>"}}`
 and `sidecars: {"@soksak/sidecar-vt-alacritty": {version, path}}` with a deployed version inside that range. An instance has no
 `plugins/registry.json`, so its start reads no index and updates no plugin.

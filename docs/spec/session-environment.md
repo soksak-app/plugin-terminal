@@ -54,7 +54,7 @@ the environment of its process, in the open request to the vt sidecar ([vt-core 
   `open` first on `PATH` that does the same for one such address and passes every other call to the opener of the system unchanged
   ([vt-core open](https://github.com/soksak-app/vt/blob/main/docs/spec/vt-core.md), vt S305). `sok open` opens the address in the web
   plugin of the window of the session, as a modal by default; a program of the session chooses another place with `BROWSER_TARGET`
-  (core `docs/spec/cli.md#opening-an-address`), for example `export BROWSER_TARGET=split:right` or `modal,tab=split:bottom`.
+  (core [opening an address](https://github.com/soksak-app/core/blob/main/docs/spec/cli.md#opening-an-address)), for example `export BROWSER_TARGET=split:right` or `modal,tab=split:bottom`.
 - A change of the setting applies to sessions opened after it, as the shell setting does.
 
 ## Changed files

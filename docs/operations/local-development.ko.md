@@ -17,7 +17,7 @@ terminal은 릴리즈하기 전에 로컬 빌드로 개발하고 일회용 앱 �
 | VT sidecar | sidecar 저장소의 `make release`(빌드한 폴더의 `npm pack`) | `<설정 폴더>/sidecars/soksak-sidecar-vt-alacritty/<버전>/<플랫폼>/`. 릴리즈의 mode를 지킨다 |
 | core (mygo) | 앱 번들 | 인스턴스가 시작하는 번들. `sok-mygo`가 담은 core root에서 페이지와 view에 플러그인 API를 준다 |
 
-`<설정 폴더>/plugins/installed.json`에는 설치기가 쓰는 기록이 있다(core `docs/spec/installation.md#installation-layout`):
+`<설정 폴더>/plugins/installed.json`에는 설치기가 쓰는 기록이 있다(core [installation layout](https://github.com/soksak-app/core/blob/main/docs/spec/installation.md#installation-layout)):
 `terminal: {version, path: "plugins/terminal/<버전>", enabled: true, sidecars: {"@soksak/sidecar-vt-alacritty": "<plugin.json의 범위>"}}`와,
 그 범위 안의 넣은 버전으로 `sidecars: {"@soksak/sidecar-vt-alacritty": {version, path}}`다. 인스턴스에는 `plugins/registry.json`이 없어서,
 시작할 때 index를 읽지 않고 플러그인을 업데이트하지 않는다.

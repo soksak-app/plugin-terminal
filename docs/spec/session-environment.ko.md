@@ -46,7 +46,7 @@ terminal 탭은 값을 탭의 시작 매개변수에 넣지 않은 변수로 프
 - `browser: true`이면 vt 사이드카가 세션에 `BROWSER`를 준다. 이는 `http`나 `https` 주소 하나를 `sok open`에 넘기는 명령이다. 또
   `PATH` 맨 앞에 `open`을 두어 그런 주소 하나는 같이 넘기고 다른 모든 호출은 시스템의 opener에 그대로 넘긴다
   ([vt-core open](https://github.com/soksak-app/vt/blob/main/docs/spec/vt-core.md), vt S305). `sok open`은 세션의 창에 있는 웹 plugin에서
-  주소를 기본으로 모달로 연다. 세션의 프로그램은 `BROWSER_TARGET`으로 다른 자리를 고른다(core `docs/spec/cli.md#opening-an-address`).
+  주소를 기본으로 모달로 연다. 세션의 프로그램은 `BROWSER_TARGET`으로 다른 자리를 고른다(core [opening an address](https://github.com/soksak-app/core/blob/main/docs/spec/cli.md#opening-an-address)).
   예: `export BROWSER_TARGET=split:right`, `modal,tab=split:bottom`.
 - 설정의 변경은 셸 설정처럼 그 뒤에 열린 세션에 적용된다.
 
