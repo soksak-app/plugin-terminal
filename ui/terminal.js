@@ -634,6 +634,10 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     rejectedShed: 0,
     // The input the sidecar holds while reads of the program output stop: {queued, held: true}, or null.
     inputHeld: null,
+    // The error that the sidecar gave for the surface (an error event, a refused message, a failed connection), apart from the errors
+    // of the page, or null: a caller that waits on the screen of the tab ends its wait on it, since the sidecar may draw and tell
+    // nothing more of the surface (docs/spec/acceptance.md).
+    sidecarError: null,
     // Whether the child of the session ended, which the sidecar reports with the exit event.
     exited: false,
     vendor: { directory: null, hyperlink: null, notification: null, shell: null, progress: null },
@@ -936,7 +940,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
     const before = session.error;
     errors.delete(source);
     errors.set(source, message);
-    session = { ...session, error: message };
+    session = { ...session, error: message, sidecarError: errors.get("sidecar") ?? null };
     changed("session");
     showSessionError(before);
   };
@@ -944,7 +948,7 @@ export async function startTerminal({ id, view, attachImage, detachRegions, side
   const resolveError = (source) => {
     if (!errors.delete(source)) return false;
     const before = session.error;
-    session = { ...session, error: [...errors.values()].at(-1) };
+    session = { ...session, error: [...errors.values()].at(-1), sidecarError: errors.get("sidecar") ?? null };
     showSessionError(before);
     return true;
   };

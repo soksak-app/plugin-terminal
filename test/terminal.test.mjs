@@ -460,6 +460,21 @@ for (const [name, raise, message] of PERSISTENT_ERRORS) {
   });
 }
 
+test("a sidecar error of the surface is terminal.session.sidecarError, apart from the errors of the page (P275)", async () => {
+  const terminal = await errorTerminal();
+  const session = () => terminal.expose.getStatus("terminal.session").readFn();
+  assert.equal(session().sidecarError, null, "no sidecar error before the sidecar refuses anything");
+  terminal.region._trigger("error", { reason: "size" });
+  assert.equal(session().sidecarError, null, "an error of the page is no sidecar error");
+  terminal.emit({ error: "invalidParams", reason: "message of surface test-session has no root" });
+  assert.equal(session().sidecarError, "invalidParams: message of surface test-session has no root");
+  assert.equal(session().error, "invalidParams: message of surface test-session has no root");
+  for (const [kind, event] of UNRELATED_RESOLVERS) {
+    terminal.emit(event);
+    assert.equal(session().sidecarError, "invalidParams: message of surface test-session has no root", `a ${kind} event hid the sidecar error`);
+  }
+});
+
 const RESOLVED_ERRORS = [
   ["state", { event: "state", sessionId: "s1", cols: 0, rows: 50, cellWidth: 8, cellHeight: 16 },
     "invalid state from sidecar: cols: invalid value 0"],
