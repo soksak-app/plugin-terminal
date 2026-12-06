@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@soksak/kit':
-        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz
-        version: https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz
+        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.23/soksak-kit-0.0.23.tgz
+        version: https://github.com/soksak-app/kit/releases/download/v0.0.23/soksak-kit-0.0.23.tgz
       '@soksak/plugin-api':
         specifier: https://github.com/soksak-app/core/releases/download/v0.0.63/soksak-plugin-api-0.0.63.tgz
         version: https://github.com/soksak-app/core/releases/download/v0.0.63/soksak-plugin-api-0.0.63.tgz(jsdom@30.1.3)
@@ -186,9 +186,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz':
-    resolution: {integrity: sha512-w3qqNCaYbTryUfEKsOo32P6jwVeslkVNuVRxMVLXll8sIRqKcUsFLDmFqOH4iLynkhiQx27GsKHjlRw37HER+g==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz}
-    version: 0.0.16
+  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.23/soksak-kit-0.0.23.tgz':
+    resolution: {integrity: sha512-WShZQWmrO8Nwi0JJw0p8ZwsBRgYXLD1FWr3+MQxu5+5ANZkjVdCeESJ5cnIPmOdgnGuTTfX+XWq2pfZuoEmFyA==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.23/soksak-kit-0.0.23.tgz}
+    version: 0.0.23
     hasBin: true
 
   '@soksak/plugin-api@https://github.com/soksak-app/core/releases/download/v0.0.63/soksak-plugin-api-0.0.63.tgz':
@@ -209,6 +209,10 @@ packages:
       - '@soksak/log-contract'
       - '@soksak/plugin-api'
       - '@parcel/watcher'
+
+  acorn-walk@8.3.5:
+    resolution: {integrity: sha512-HEHNfbars9v4pgpW6SO1KSPkfoS0xVOM/9UzkJltjlsHZmJasxg8aXkuZa7SMf8vKGIBhpUsPluQSqhJFCqebw==}
+    engines: {node: '>=0.4.0'}
 
   acorn@8.19.0:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
@@ -462,8 +466,10 @@ snapshots:
   '@koromix/koffi-win32-x64@3.3.7':
     optional: true
 
-  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz':
+  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.23/soksak-kit-0.0.23.tgz':
     dependencies:
+      acorn: 8.19.0
+      acorn-walk: 8.3.5
       ajv: 8.20.0
       smol-toml: 1.9.1
 
@@ -481,6 +487,10 @@ snapshots:
       is-glob: 4.0.3
       koffi: 3.3.7
       picomatch: 4.0.7
+
+  acorn-walk@8.3.5:
+    dependencies:
+      acorn: 8.19.0
 
   acorn@8.19.0: {}
 

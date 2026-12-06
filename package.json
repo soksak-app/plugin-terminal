@@ -35,7 +35,7 @@
     "test": "node --import ./test/fixtures/plugin-api/register.mjs --test test/"
   },
   "devDependencies": {
-    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz",
+    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.23/soksak-kit-0.0.23.tgz",
     "@soksak/plugin-api": "https://github.com/soksak-app/core/releases/download/v0.0.63/soksak-plugin-api-0.0.63.tgz",
     "@soksak/window-check": "https://github.com/soksak-app/core/releases/download/v0.0.63/soksak-window-check-0.0.63.tgz",
     "acorn": "^8.19.0",
