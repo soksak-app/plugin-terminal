@@ -1,5 +1,6 @@
 # Changelog
 
+- P274: A push to main runs only the checks; a person starts a release with `gh workflow run release.yml -R soksak-app/plugin-terminal --ref main`.
 - P272: The copy of the shared program status cases is the current core file, and each case checks `terminal.program-state` against its `program` (core F1876).
 - P271: `rows` and `cols` of `terminal.session` follow the size of each screen that the page applies, so a page that reattached to a running session while its region was hidden names the size of that session, not 24 and 80.
 - P264: The version is 0.0.67. It releases the completed IDs P263, P265, P266 and P267 and requires the VT sidecar 0.0.54 and core 0.0.63.

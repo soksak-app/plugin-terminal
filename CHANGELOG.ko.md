@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P274: main push는 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/plugin-terminal --ref main`으로 release를 시작한다.
 - P272: 공유 program status case 사본은 현재 core 파일이고, 각 case는 `terminal.program-state`를 그 `program`과 비교한다(core F1876).
 - P271: `terminal.session`의 `rows`와 `cols`는 페이지가 적용하는 각 화면의 크기를 따르므로, 영역이 숨겨진 동안 실행 중인 세션에 다시 붙은 페이지도 24와 80이 아니라 그 세션의 크기를 말한다.
 - P264: 버전은 0.0.67이다. 완료된 ID P263, P265, P266, P267을 담고, VT sidecar 0.0.54와 core 0.0.63을 요구한다.
