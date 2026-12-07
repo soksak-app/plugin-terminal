@@ -1,5 +1,6 @@
 # Changelog
 
+- P282: The version is 0.0.68. It releases P281 and requires the VT sidecar 0.0.55 and core 0.0.63.
 - P281: The plugin requires the VT sidecar `^0.0.55`, the first release that takes `browser` of the open request and answers the open of a page whose region is hidden on a running session with its `session` event; with 0.0.54, which `^0.0.54` admitted, the addresses of a session went to the browser of the system and a page that reattached while hidden kept the size 24 by 80.
 - P274: A push to main runs only the checks; a person starts a release with `gh workflow run release.yml -R soksak-app/plugin-terminal --ref main`.
 - P272: The copy of the shared program status cases is the current core file, and each case checks `terminal.program-state` against its `program` (core F1876).
