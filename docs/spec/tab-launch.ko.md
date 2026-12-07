@@ -62,6 +62,6 @@ session의 끝으로 읽는다. `terminal.session`의 `exited`가 true가 되고
 ## 바뀐 파일
 
 - `ui/terminal.js`: 명령, 바뀔 수 있는 launch, `restart`를 담은 open, role의 다시 줌, state의 `ended`, 끝난 답.
-- `plugin.json`: VT sidecar `^0.0.54`.
+- `plugin.json`: 0.0.54의 ended surface를 담은 VT sidecar `^0.0.55`.
 - `ui/view-context.js`: `tab.replaceParams`인 view call `tab.params`.
 - `plugin.json`과 `events.json`: 명령과 이벤트 `session.restart`, `session.ended.answer`.

@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P281: plugin은 open 요청의 `browser`를 받고 실행 중인 session에서 영역이 숨겨진 page의 open에 `session` event로 답하는 첫 release인 VT sidecar `^0.0.55`를 요구한다. `^0.0.54`가 받아들인 0.0.54에서는 session의 주소가 시스템 브라우저로 갔고, 숨겨진 동안 다시 붙은 page는 크기 24와 80을 유지했다.
 - P274: main push는 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/plugin-terminal --ref main`으로 release를 시작한다.
 - P272: 공유 program status case 사본은 현재 core 파일이고, 각 case는 `terminal.program-state`를 그 `program`과 비교한다(core F1876).
 - P271: `terminal.session`의 `rows`와 `cols`는 페이지가 적용하는 각 화면의 크기를 따르므로, 영역이 숨겨진 동안 실행 중인 세션에 다시 붙은 페이지도 24와 80이 아니라 그 세션의 크기를 말한다.

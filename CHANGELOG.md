@@ -1,5 +1,6 @@
 # Changelog
 
+- P281: The plugin requires the VT sidecar `^0.0.55`, the first release that takes `browser` of the open request and answers the open of a page whose region is hidden on a running session with its `session` event; with 0.0.54, which `^0.0.54` admitted, the addresses of a session went to the browser of the system and a page that reattached while hidden kept the size 24 by 80.
 - P274: A push to main runs only the checks; a person starts a release with `gh workflow run release.yml -R soksak-app/plugin-terminal --ref main`.
 - P272: The copy of the shared program status cases is the current core file, and each case checks `terminal.program-state` against its `program` (core F1876).
 - P271: `rows` and `cols` of `terminal.session` follow the size of each screen that the page applies, so a page that reattached to a running session while its region was hidden names the size of that session, not 24 and 80.

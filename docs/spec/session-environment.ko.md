@@ -49,6 +49,8 @@ terminal 탭은 값을 탭의 시작 매개변수에 넣지 않은 변수로 프
   주소를 기본으로 모달로 연다. 세션의 프로그램은 `BROWSER_TARGET`으로 다른 자리를 고른다(core [opening an address](https://github.com/soksak-app/core/blob/main/docs/spec/cli.md#opening-an-address)).
   예: `export BROWSER_TARGET=split:right`, `modal,tab=split:bottom`.
 - 설정의 변경은 셸 설정처럼 그 뒤에 열린 세션에 적용된다.
+- `plugin.json`은 VT 사이드카 `^0.0.55`를 요구한다. 0.0.55는 open 요청의 `browser`를 받는 첫 release이고, 0.0.54는 이를 무시하므로
+  그 세션은 `BROWSER`도 통합의 `open`도 받지 않는다.
 
 ## 변경 파일
 

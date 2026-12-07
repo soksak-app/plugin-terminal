@@ -56,6 +56,8 @@ the environment of its process, in the open request to the vt sidecar ([vt-core 
   plugin of the window of the session, as a modal by default; a program of the session chooses another place with `BROWSER_TARGET`
   (core [opening an address](https://github.com/soksak-app/core/blob/main/docs/spec/cli.md#opening-an-address)), for example `export BROWSER_TARGET=split:right` or `modal,tab=split:bottom`.
 - A change of the setting applies to sessions opened after it, as the shell setting does.
+- `plugin.json` requires the VT sidecar `^0.0.55`: 0.0.55 is the first release that takes `browser` of the open request, and 0.0.54
+  ignores it, so its sessions get neither `BROWSER` nor the `open` of the integration.
 
 ## Changed files
 

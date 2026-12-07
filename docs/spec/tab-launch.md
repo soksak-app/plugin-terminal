@@ -68,6 +68,6 @@ written once.
 ## Changed files
 
 - `ui/terminal.js`: the command, the mutable launch, the open with `restart`, the role relaunch, `ended` of the state, and the ended answers.
-- `plugin.json`: the VT sidecar `^0.0.54`.
+- `plugin.json`: the VT sidecar `^0.0.55`, which holds the ended surface of 0.0.54.
 - `ui/view-context.js`: the view call `tab.params` as `tab.replaceParams`.
 - `plugin.json` and `events.json`: the command and the events `session.restart` and `session.ended.answer`.
