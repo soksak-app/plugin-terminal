@@ -19,6 +19,8 @@ make test-app    # pnpm exec sok-test-app
 
 `test/window-checks.test.mjs`는 선언을 검사한다: development dependency가 `engines.soksak` 범위 안의 package의 core release file을 이름 짓고, `e2e/`에 check가 있고, `make test-app`이 `pnpm exec sok-test-app`을 실행한다.
 
+POSIX shell이 없는 Windows에서 check shell은 `e2e/check-shell.cmd`다. 이 파일은 Windows의 login shell인 `ComSpec`이 가리키는 command interpreter([sidecar-vt Windows platform](https://github.com/soksak-app/sidecar-vt/blob/main/docs/spec/vt-core.ko.md#windows-platform))를 AutoRun 명령 없이, 고정 prompt `check>`로 시작한다. 그곳의 shell 설정은 확장자가 `PATHEXT`의 하나인 파일을 가리키기 때문이다. `e2e/start.mjs`는 각 check에 그것을 실행하는 system의 check shell과 그 prompt를 주고, Windows에는 zsh fixture가 없다. `printf`, `read`, loop 같은 POSIX shell 명령을 입력하거나 POSIX program(`stty`, `od`, `mkfifo`, `seq`, `less`)을 실행하는 check는 Windows에서 그 이유로 건너뛴다(`e2e/start.mjs`의 `POSIX_SHELL`). PNG 붙여넣기 check는 `osascript`로 clipboard를 설정하므로 그곳에서 건너뛴다. 다른 check는 `echo`만 입력하고 자기 node program을 check를 실행하는 node로 실행하므로, 쓰인 그대로 Windows에서 실행된다.
+
 ## Check
 
 `e2e/submit.test.mjs`는 run의 각 application마다 test 하나를 180초의 time limit으로 shell `e2e/check-shell`로 실행한다. Program `e2e/paste-burst`는 bracketed paste mode를 켜고 raw mode로 terminal을 읽으며, paste burst 규칙을 가진 agent처럼 입력된 text 뒤 100 millisecond 안에 오는 carriage return을 입력의 새 줄로 받는다. `terminal.submit`이 text를 보내면, check는 제출하는 carriage return에 대해 program이 출력하는 줄 `submitted: <text>`를 요구한다(`docs/spec/submit.md`).
