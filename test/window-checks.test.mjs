@@ -3,7 +3,7 @@
 // runs them. The checks themselves need a display and run only locally, so no test here runs them.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -30,9 +30,12 @@ test("@soksak/window-check is a development dependency that names a core release
 test("e2e holds the window checks of the injection and of the submit with their shell and programs, and every check file imports only node and window-check modules and its own folder", { timeout: 1000 }, () => {
   const folder = path.join(ROOT, "e2e");
   for (const file of ["injection.test.mjs", "submit.test.mjs"]) assert.ok(existsSync(path.join(folder, file)), `e2e/${file} is missing`);
-  for (const file of ["check-shell", "blocked-prompt", "paste-burst"]) {
-    assert.ok(statSync(path.join(folder, file)).mode & 0o111, `e2e/${file} is not executable`);
-  }
+  // The repository records the mode of each file, and a checkout gives a file its recorded mode on a file system with an executable
+  // bit. The file system of Windows has none, so the test reads the mode that git records, which is the same on every system.
+  const programs = ["check-shell", "blocked-prompt", "paste-burst"].map((file) => `e2e/${file}`);
+  const modes = new Map(execFileSync("git", ["ls-files", "--stage", "--", ...programs], { cwd: ROOT, encoding: "utf8" })
+    .split(/\r?\n/).filter(Boolean).map((line) => [line.split("\t")[1], line.split(" ")[0]]));
+  for (const file of programs) assert.equal(modes.get(file), "100755", `${file} is not executable`);
   for (const file of readdirSync(folder).filter((name) => name.endsWith(".mjs"))) {
     const source = readFileSync(path.join(folder, file), "utf8");
     for (const [, specifier] of source.matchAll(/^import[^"]*"([^"]+)"/gm)) {
