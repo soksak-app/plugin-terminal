@@ -71,7 +71,7 @@ test("terminal.cursor declares its required nullable screen render metadata", ()
 });
 
 test("the view page delegates terminal startup", () => {
-  const source = readFileSync(new URL(`../${manifest.surface.composition.page}`, import.meta.url).pathname.replace(/\.html$/, ".js"), "utf8");
+  const source = readFileSync(new URL(`../${manifest.surface.composition.page.replace(/\.html$/, ".js")}`, import.meta.url), "utf8");
   assert.match(source, /startTerminal/);
 });
 
