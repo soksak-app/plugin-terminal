@@ -1,5 +1,6 @@
 # 변경 기록
 
+- P284: `e2e`의 window check가 check shell의 Windows 형식을 가진다. `e2e/check-shell.cmd`는 command interpreter를 prompt `check>`로 시작하고, POSIX shell 명령을 입력하는 check는 Windows에서 그 이유로 건너뛴다.
 - P283: test와 검사가 Windows에서 돈다. 모든 checkout은 LF 줄 끝을 가지고, `make check-timers`는 거기서 timer를 검사한다. 전에는 검사 없이 통과했다.
 - P282: 버전은 0.0.68이다. P281을 담고, VT sidecar 0.0.55와 core 0.0.63을 요구한다.
 - P281: plugin은 open 요청의 `browser`를 받고 실행 중인 session에서 영역이 숨겨진 page의 open에 `session` event로 답하는 첫 release인 VT sidecar `^0.0.55`를 요구한다. `^0.0.54`가 받아들인 0.0.54에서는 session의 주소가 시스템 브라우저로 갔고, 숨겨진 동안 다시 붙은 page는 크기 24와 80을 유지했다.
