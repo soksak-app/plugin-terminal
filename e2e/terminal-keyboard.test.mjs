@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { fresh, PROBE } from "./start.mjs";
+import { fresh, POSIX_SHELL, PROBE } from "./start.mjs";
 import { currentEventOffsets, readEvents } from "@soksak/window-check/event-log.mjs";
 import { temporaryProject, ownProjectWindow } from "@soksak/window-check/project-resource.mjs";
 import { traceTerminalInput } from "./terminal-keyboard-trace.mjs";
@@ -48,7 +48,7 @@ async function clickAndExecute(test, session, surface, marker) {
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: native keyboard edits and executes independently in three terminals`, { timeout: 180000 }, async (t) => {
+  test(`${app.name}: native keyboard edits and executes independently in three terminals`, { skip: POSIX_SHELL, timeout: 180000 }, async (t) => {
     const s = await open(t, app, { inactive: true });
     await fresh(s, { log: { input: "info", lifecycle: "info", call: "debug" }, reads: [
       "native.input.key_down", "native.app.activated", "native.app.deactivated", "native.input.virtual",

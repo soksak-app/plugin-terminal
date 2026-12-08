@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { fresh } from "./start.mjs";
+import { fresh, POSIX_SHELL } from "./start.mjs";
 import { pasteboardText, writePasteboard } from "@soksak/window-check/pasteboard.mjs";
 import { ensureTerminals, readScreenUntil } from "./terminal-screen.mjs";
 
@@ -68,7 +68,7 @@ const text = (screen, row) => screen[row].map((cell) => cell.ch ?? " ").join("")
 const at = (screen, row, col) => screen[row][col].ch ?? " ";
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: implemented CSI sequences change the screen, the cursor, and the replies`, { timeout: 120000 }, async (t) => {
+  test(`${app.name}: implemented CSI sequences change the screen, the cursor, and the replies`, { skip: POSIX_SHELL, timeout: 120000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     const [terminal] = await ensureTerminals(s, 1);
@@ -153,7 +153,7 @@ for (const app of Object.values(APPS)) {
     assert.equal(rejected.error, undefined, "a rejected program sequence became a terminal error");
   });
 
-  test(`${app.name}: implemented OSC sequences change the title, colors, cursor, and clipboard and reply`, { timeout: 120000 }, async (t) => {
+  test(`${app.name}: implemented OSC sequences change the title, colors, cursor, and clipboard and reply`, { skip: POSIX_SHELL, timeout: 120000 }, async (t) => {
     const s = await open(t, app, { clipboard: true });
     await fresh(s);
     const [terminal] = await ensureTerminals(s, 1);
@@ -256,7 +256,7 @@ for (const app of Object.values(APPS)) {
     assert.equal(await reply(s, surface, "\\033]52;c;?\\007", "\"$b\""), `\x1b]52;c;${Buffer.from("OSC52-ALLOWED").toString("base64")}`,
       "OSC 52 query");
   });
-  test(`${app.name}: mouse, focus, paste, and alternate-scroll modes report input`, { timeout: 120000 }, async (t) => {
+  test(`${app.name}: mouse, focus, paste, and alternate-scroll modes report input`, { skip: POSIX_SHELL, timeout: 120000 }, async (t) => {
     const s = await open(t, app, { clipboard: true });
     await fresh(s);
     const [terminal] = await ensureTerminals(s, 1);
@@ -345,7 +345,7 @@ for (const app of Object.values(APPS)) {
     }), "\x1b[O\x1b[I", "?1004 focus report");
   });
 
-  test(`${app.name}: repeated card focus keeps terminal drag PTY ownership idempotent`, { timeout: 120000 }, async (t) => {
+  test(`${app.name}: repeated card focus keeps terminal drag PTY ownership idempotent`, { skip: POSIX_SHELL, timeout: 120000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     const terminals = await ensureTerminals(s, 1);

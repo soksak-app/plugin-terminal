@@ -13,7 +13,7 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents, untilEventLines } from "@soksak/window-check/event-log.mjs";
-import { fresh, reading } from "./start.mjs";
+import { fresh, POSIX_SHELL, reading } from "./start.mjs";
 import { EVERY_LEVEL } from "@soksak/window-check/log-policy.mjs";
 import { ensureTerminals, readScreenUntil } from "./terminal-screen.mjs";
 
@@ -56,7 +56,7 @@ async function replay(app, session, until, config = app.configDir) {
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: a terminal session replays with the sidecar and page hashes equal`, { timeout: 90000 }, async (t) => {
+  test(`${app.name}: a terminal session replays with the sidecar and page hashes equal`, { skip: POSIX_SHELL, timeout: 90000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s, { log: EVERY_LEVEL, reads: READS });
     t.diagnostic(`${app.name}: START terminal replay`);
@@ -78,7 +78,7 @@ for (const app of Object.values(APPS)) {
     t.diagnostic(`${app.name}: PASS terminal replay`);
   });
 
-  test(`${app.name}: a screen message changed on the way is a divergence of the layer plugin`, { timeout: 90000 }, async (t) => {
+  test(`${app.name}: a screen message changed on the way is a divergence of the layer plugin`, { skip: POSIX_SHELL, timeout: 90000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s, { log: EVERY_LEVEL, reads: READS });
     t.diagnostic(`${app.name}: START terminal replay divergence`);
@@ -100,7 +100,7 @@ for (const app of Object.values(APPS)) {
     t.diagnostic(`${app.name}: PASS terminal replay divergence`);
   });
 
-  test(`${app.name}: a session with output, a resize, a scroll, a selection, a theme and input replays with every hash equal`, { timeout: 90000 }, async (t) => {
+  test(`${app.name}: a session with output, a resize, a scroll, a selection, a theme and input replays with every hash equal`, { skip: POSIX_SHELL, timeout: 90000 }, async (t) => {
     const s = await open(t, app, { clipboard: true });
     await fresh(s, { log: EVERY_LEVEL, reads: READS });
     t.diagnostic(`${app.name}: START terminal replay of the view state`);
@@ -154,7 +154,7 @@ for (const app of Object.values(APPS)) {
     t.diagnostic(`${app.name}: PASS terminal replay of the view state`);
   });
 
-  test(`${app.name}: a stored input that was changed is a divergence of the layer sidecar`, { timeout: 90000 }, async (t) => {
+  test(`${app.name}: a stored input that was changed is a divergence of the layer sidecar`, { skip: POSIX_SHELL, timeout: 90000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s, { log: EVERY_LEVEL, reads: READS });
     t.diagnostic(`${app.name}: START terminal replay of a changed input`);

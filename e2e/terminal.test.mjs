@@ -9,10 +9,12 @@ import { basename, dirname, join } from "node:path";
 import test from "node:test";
 
 import { APPS, drag, failure, open } from "@soksak/window-check/app.mjs";
-import { fresh } from "./start.mjs";
+import { fresh, POSIX_SHELL } from "./start.mjs";
 import { terminalProcessSnapshot } from "./terminal-processes.mjs";
 import { currentEventOffsets, readEventErrors } from "@soksak/window-check/event-log.mjs";
 import { ensureTerminals, readScreenUntil } from "./terminal-screen.mjs";
+
+const WINDOWS = process.platform === "win32";
 
 // A 1x1 RGBA PNG image.
 const PNG = Buffer.from("89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C4890000000A49444154789C63000100000500010D0A2DB40000000049454E44AE426082", "hex");
@@ -94,7 +96,7 @@ for (const app of Object.values(APPS)) {
       `the image region did not follow the padded view ${JSON.stringify(frame)}`);
   });
 
-  test(`${app.name}: the login shell setting starts the account's login shell as a login shell`, async (t) => {
+  test(`${app.name}: the login shell setting starts the account's login shell as a login shell`, { skip: POSIX_SHELL }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     s.cleanup(() => closeTerminalTabs(s));
@@ -111,7 +113,7 @@ for (const app of Object.values(APPS)) {
   });
 
   for (const shell of ["/bin/zsh", "/bin/bash"]) {
-    test(`${app.name}: a resize redraws a wrapped ${basename(shell)} input line without rows of the previous width`, async (t) => {
+    test(`${app.name}: a resize redraws a wrapped ${basename(shell)} input line without rows of the previous width`, { skip: POSIX_SHELL }, async (t) => {
       const s = await open(t, app);
       await fresh(s);
       s.cleanup(() => closeTerminalTabs(s));
@@ -222,7 +224,7 @@ for (const app of Object.values(APPS)) {
     });
   }
 
-  test(`${app.name}: the terminal tab shows the program title unless the title setting is name`, async (t) => {
+  test(`${app.name}: the terminal tab shows the program title unless the title setting is name`, { skip: POSIX_SHELL }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     s.cleanup(() => closeTerminalTabs(s));
@@ -240,7 +242,7 @@ for (const app of Object.values(APPS)) {
     await s.until("core.grid", (grid) => label(grid) === null, "an empty program title did not remove the title");
   });
 
-  test(`${app.name}: an OSC 9 notification from a terminal out of view becomes a tab notice until the tab is in view`, async (t) => {
+  test(`${app.name}: an OSC 9 notification from a terminal out of view becomes a tab notice until the tab is in view`, { skip: POSIX_SHELL }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     s.cleanup(() => closeTerminalTabs(s));
@@ -262,7 +264,7 @@ for (const app of Object.values(APPS)) {
       "the notice stayed after the tab came into view");
   });
 
-  test(`${app.name}: an OSC 9 notification from a terminal out of view follows the system policy and then the tab policy`, async (t) => {
+  test(`${app.name}: an OSC 9 notification from a terminal out of view follows the system policy and then the tab policy`, { skip: POSIX_SHELL }, async (t) => {
       const s = await open(t, app);
       await fresh(s);
       s.cleanup(() => closeTerminalTabs(s));
@@ -298,7 +300,7 @@ for (const app of Object.values(APPS)) {
         "the tab notice stayed after the tab came into view");
     });
 
-  test(`${app.name}: clear leaves no history and hides the scrollbar`, async (t) => {
+  test(`${app.name}: clear leaves no history and hides the scrollbar`, { skip: POSIX_SHELL }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     s.cleanup(() => closeTerminalTabs(s));
@@ -316,7 +318,7 @@ for (const app of Object.values(APPS)) {
   });
 
   // P163: the alternate screen holds no scrollback and shows no scrollbar, and the primary track returns with the history.
-  test(`${app.name}: the alternate screen shows no scrollbar and the primary track returns with its history`, async (t) => {
+  test(`${app.name}: the alternate screen shows no scrollbar and the primary track returns with its history`, { skip: POSIX_SHELL }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     s.cleanup(() => closeTerminalTabs(s));
@@ -391,7 +393,7 @@ for (const app of Object.values(APPS)) {
 
   });
 
-  test(`${app.name}: an explicit PNG paste writes an owned image and inserts its quoted path`, async (t) => {
+  test(`${app.name}: an explicit PNG paste writes an owned image and inserts its quoted path`, { skip: WINDOWS && "the check sets the clipboard with osascript, which Windows does not have" }, async (t) => {
     const s = await open(t, app, { clipboard: true });
     await fresh(s);
     const [terminal] = await ensureTerminals(s, 1);
@@ -493,7 +495,7 @@ for (const app of Object.values(APPS)) {
 
   // P230: a drag selection with the pointer trace on sends each mouse input and receives its result in order. The emulated pointer of
   // the session drives the drag, and the check fails when a result is reported as unexpected or the event log records one.
-  test(`${app.name}: a drag selection with the pointer trace on shows no unexpected mouse inputId`, { timeout: 120000 }, async (t) => {
+  test(`${app.name}: a drag selection with the pointer trace on shows no unexpected mouse inputId`, { skip: POSIX_SHELL, timeout: 120000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     s.cleanup(() => closeTerminalTabs(s));

@@ -16,6 +16,7 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "@soksak/window-check/start.mjs";
+import { POSIX_SHELL } from "./start.mjs";
 
 const PLUGIN = "terminal";
 const PROMPT = "sh-3.2$";
@@ -84,7 +85,7 @@ async function projectTerminals(t, app) {
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: a message to a ${PLUGIN} terminal that runs a command is injected and submitted after the command`, { timeout: LIMIT }, async (t) => {
+  test(`${app.name}: a message to a ${PLUGIN} terminal that runs a command is injected and submitted after the command`, { skip: POSIX_SHELL, timeout: LIMIT }, async (t) => {
     const { p, root, receiver, sender, send, untilScreen } = await projectTerminals(t, app);
     // The command of the receiver waits until the check writes the named pipe, so it runs while the message arrives.
     const pipe = join(root, "wait.fifo");
@@ -108,7 +109,7 @@ for (const app of Object.values(APPS)) {
     assert.ok(ended >= 0 && ended < submitted, `the injected line was not submitted after the command ended:\n${lines.join("\n")}`);
   });
 
-  test(`${app.name}: a message to a ${PLUGIN} terminal whose program is blocked waits until the person answers`, { timeout: LIMIT }, async (t) => {
+  test(`${app.name}: a message to a ${PLUGIN} terminal whose program is blocked waits until the person answers`, { skip: POSIX_SHELL, timeout: LIMIT }, async (t) => {
     const { p, receiver, sender, send, screen, untilScreen } = await projectTerminals(t, app);
     await p.run(`${PLUGIN}.input`, { bytes: `'${BLOCKED_PROMPT}'\r` }, receiver);
     await p.until(`${PLUGIN}.program`, (value) => value.records.some((record) => record.state === "blocked" && record.kind === "permission"),
@@ -138,7 +139,7 @@ for (const app of Object.values(APPS)) {
     assert.ok(lines.indexOf("answer=y") < lines.findIndex((line) => NOT_FOUND.test(line)), `the injected line came before the answer:\n${lines.join("\n")}`);
   });
 
-  test(`${app.name}: a message to a ${PLUGIN} terminal asks for a report, and the report reaches the sender without a request`, { timeout: LIMIT }, async (t) => {
+  test(`${app.name}: a message to a ${PLUGIN} terminal asks for a report, and the report reaches the sender without a request`, { skip: POSIX_SHELL, timeout: LIMIT }, async (t) => {
     const { p, root, receiver, sender, folder, send, report } = await projectTerminals(t, app);
     const senderFolder = join(root, ".soksak", "messages", sender);
     await p.until(`${PLUGIN}.messages`, (value) => value?.folder === senderFolder && typeof value.registration === "string",

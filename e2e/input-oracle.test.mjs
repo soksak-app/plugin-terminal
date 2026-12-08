@@ -8,7 +8,7 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents, traceRows, untilEventLine } from "@soksak/window-check/event-log.mjs";
-import { fresh, reading } from "./start.mjs";
+import { fresh, POSIX_SHELL, reading } from "./start.mjs";
 import { ensureTerminals, readScreenUntil } from "./terminal-screen.mjs";
 
 // Tab, Escape, Backspace, Enter and Control+A, with the bytes of each on the PTY.
@@ -26,7 +26,7 @@ function readText(line) {
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: the bytes logged as written to the PTY are the bytes that an independent receiver read`, { timeout: 90000 }, async (t) => {
+  test(`${app.name}: the bytes logged as written to the PTY are the bytes that an independent receiver read`, { skip: POSIX_SHELL, timeout: 90000 }, async (t) => {
     const s = await open(t, app);
     // The reads of the PTY are stored in the class io at the level debug.
     await fresh(s, { performanceTrace: true, log: { io: "debug" }, reads: READS });
