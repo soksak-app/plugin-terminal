@@ -82,7 +82,7 @@ test("a hidden terminal screen notifies through every inactive host session", { 
         await session.until("host.window", host => nonDrawing(host, surface),
           "the hidden terminal still has a drawing native region");
         inputIssued = true;
-        await session.run(`${plugin}.input`, { bytes: `printf '${marker}\\n'\r` }, surface);
+        await session.run(`${plugin}.input`, { bytes: `echo ${marker}\r` }, surface);
         const result = await outcome;
         if (result.error) throw result.error;
         assert.ok(textLines({ lines: result.value }).includes(marker), "the watched screen omitted executed output");

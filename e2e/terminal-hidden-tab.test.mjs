@@ -11,10 +11,10 @@ import test from "node:test";
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { EVERY_LEVEL } from "@soksak/window-check/log-policy.mjs";
 import { allRows, tailOf } from "@soksak/window-check/chains.mjs";
-import { fresh, PROBE } from "./start.mjs";
+import { fresh, PROBE, PROMPT } from "./start.mjs";
 import { ensureTerminals, readScreenUntil } from "./terminal-screen.mjs";
 
-const promptCount = (lines) => lines.filter((line) => line.startsWith("sh-")).length;
+const promptCount = (lines) => lines.filter((line) => line.startsWith(PROMPT)).length;
 /** The records that the check reads, all below `error`, which the default policy does not store. */
 const READS = ["sidecar.vt.pty_read", "sidecar.vt.frame", "sidecar.vt.surface_mode", "workbench.background.session"];
 

@@ -17,11 +17,28 @@ export const PROBE = START_PROBE;
 /** The entries that a terminal tab has registered when a check can read its document, its session and its view. */
 export const TERMINAL_ENTRIES = Object.freeze(["status core.surface.document", `status ${PLUGIN}.session`, `element ${PLUGIN}.view`]);
 
-/** The shells of the window-check terminal. They avoid a prompt that depends on the profile of the login shell. */
-const SHELLS = {
-  check: fileURLToPath(new URL("./check-shell", import.meta.url)),
-  zsh: fileURLToPath(new URL("./check-zsh", import.meta.url)),
-};
+const WINDOWS = process.platform === "win32";
+
+/**
+ * The shells of the window-check terminal. They avoid a prompt that depends on the profile of the login shell. Windows has no POSIX
+ * shell: its login shell is the command interpreter that ComSpec names (sidecar-vt docs/spec/vt-core.md#windows-platform), and the
+ * shell setting there names a file whose extension is one of PATHEXT, so its check shell is check-shell.cmd, which starts that
+ * interpreter without its AutoRun commands and with a fixed prompt. Windows has no zsh, so it has no zsh fixture.
+ */
+const SHELLS = WINDOWS
+  ? { check: fileURLToPath(new URL("./check-shell.cmd", import.meta.url)) }
+  : { check: fileURLToPath(new URL("./check-shell", import.meta.url)), zsh: fileURLToPath(new URL("./check-zsh", import.meta.url)) };
+
+/** The prompt of the check shell: that of /bin/sh, or the fixed prompt that check-shell.cmd sets on Windows. */
+export const PROMPT = WINDOWS ? "check>" : "sh-3.2$";
+
+/**
+ * The skip reason of a check that types commands of the POSIX shell language (printf, read, a loop) or runs POSIX programs (stty, od,
+ * mkfifo, seq, less) in the check shell, or false where the check shell is a POSIX shell.
+ */
+export const POSIX_SHELL = WINDOWS
+  ? "Windows has no POSIX shell: the check types POSIX shell commands, and the check shell on Windows is the command interpreter"
+  : false;
 
 /** The shell fixture `shell` (`check`, or `zsh` for the tracked ZLE case) as the value of the setting `terminal.shell`. */
 export function terminalCheckShell(shell = "check") {

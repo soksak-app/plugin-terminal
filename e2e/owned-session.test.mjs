@@ -10,9 +10,9 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "@soksak/window-check/start.mjs";
+import { terminalCheckShell } from "./start.mjs";
 
 const PLUGIN = "terminal";
-const CHECK_SHELL = fileURLToPath(new URL("./check-shell", import.meta.url));
 const PROGRAM_STATE = fileURLToPath(new URL("./program-state", import.meta.url));
 const TITLE = "member one";
 
@@ -22,7 +22,7 @@ const screenLines = (rows) => rows.map((row) => row.map((cell) => (cell.ch === u
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a ${PLUGIN} tab shows an owned session by its title, and no view lists session.program as unsupported`, { timeout: 180000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s, { settings: { [`${PLUGIN}.shell`]: CHECK_SHELL } });
+    await fresh(s, { settings: { [`${PLUGIN}.shell`]: terminalCheckShell() } });
     const grid = await s.get("core.grid");
     const focused = grid.cards.find((card) => card.focused);
     assert.ok(focused, `the window has no focused card: ${JSON.stringify(grid.cards)}`);
@@ -31,7 +31,7 @@ for (const app of Object.values(APPS)) {
       `${PLUGIN} tab ${owner} opened no session`, { surface: owner });
 
     const { session } = await s.run("core.session.open",
-      { plugin: PLUGIN, params: { program: PROGRAM_STATE, args: [] }, size: { width: 640, height: 400, scale: 2 } }, owner);
+      { plugin: PLUGIN, params: { program: process.execPath, args: [PROGRAM_STATE] }, size: { width: 640, height: 400, scale: 2 } }, owner);
     s.cleanup(async () => {
       if ((await s.get("core.sessions")).some((entry) => entry.session === session)) await s.run("core.session.end", { session }, owner);
     });

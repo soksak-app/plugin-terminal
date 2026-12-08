@@ -3,10 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { fresh, PROBE } from "./start.mjs";
+import { fresh, PROBE, PROMPT } from "./start.mjs";
 import { readScreenUntil } from "./terminal-screen.mjs";
-
-const PROMPT = "sh-3.2$";
 
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a terminal opened after the earlier terminals closed displays its prompt`, { timeout: 120000 }, async (t) => {

@@ -1,9 +1,13 @@
-#!/bin/sh
-# The program of the owned-session check of the window checks: it reports a working record with OSC 7501, waits for a line, then
-# reports an idle record and waits for a second line, so the owner of the session receives the program states working and idle.
-printf '\033]7501;state=working\007'
-printf 'state working\n'
-read -r first
-printf '\033]7501;state=idle\007'
-printf 'state idle\n'
-read -r second
+#!/usr/bin/env node
+// The program of the owned-session check of the window checks: it reports a working record with OSC 7501, waits for a line, then
+// reports an idle record and waits for a second line, so the owner of the session receives the program states working and idle.
+// The check runs it with the node that runs the check, because Windows has no POSIX shell to run a shell script.
+import { createInterface } from "node:readline";
+
+const lines = createInterface({ input: process.stdin });
+const next = lines[Symbol.asyncIterator]();
+process.stdout.write("\x1b]7501;state=working\x07state working\n");
+await next.next();
+process.stdout.write("\x1b]7501;state=idle\x07state idle\n");
+await next.next();
+lines.close();

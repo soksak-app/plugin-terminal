@@ -3,7 +3,7 @@
 // under the same conditions without an external program.
 //
 //   node e2e/fixture-tui.mjs        Ends with q or Ctrl-C.
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** The header of the first row and the word to select. */
 export const HEADER = "  >_ Fixture TUI";
@@ -109,5 +109,8 @@ function main() {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) main();
 
-/** The input that runs this TUI in the check shell. It runs this file with the node that runs the check. */
-export const LAUNCH = `'${process.execPath}' '${new URL(import.meta.url).pathname}'\r`;
+/**
+ * The input that runs this TUI in the check shell. It runs this file with the node that runs the check, and quotes both paths with
+ * double quotes, which the POSIX shell and the command interpreter of Windows both read.
+ */
+export const LAUNCH = `"${process.execPath}" "${fileURLToPath(import.meta.url)}"\r`;

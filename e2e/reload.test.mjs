@@ -2,15 +2,13 @@
 // page reloads, and each tab must read, draw and take input for the session of its own surface. The waits end on statuses; no timer
 // judges the check.
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "@soksak/window-check/start.mjs";
+import { PROMPT, terminalCheckShell } from "./start.mjs";
 
 const PLUGIN = "terminal";
-const PROMPT = "sh-3.2$";
-const CHECK_SHELL = fileURLToPath(new URL("./check-shell", import.meta.url));
 const COUNT = 3;
 
 /** The text of the rows that terminal.screen reports, one line for each row without its trailing spaces. */
@@ -19,7 +17,7 @@ const screenLines = (rows) => rows.map((row) => row.map((cell) => (cell.ch === u
 for (const app of Object.values(APPS)) {
   test(`${app.name}: each terminal tab reads and takes input for its own session after a reload of the main page`, { timeout: 180000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s, { settings: { [`${PLUGIN}.shell`]: CHECK_SHELL } });
+    await fresh(s, { settings: { [`${PLUGIN}.shell`]: terminalCheckShell() } });
     const grid = await s.get("core.grid");
     const focused = grid.cards.find((card) => card.focused);
     assert.ok(focused, `the window has no focused card: ${JSON.stringify(grid.cards)}`);

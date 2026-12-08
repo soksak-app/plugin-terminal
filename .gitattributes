@@ -1,3 +1,5 @@
 # Every checkout holds LF line ends, whatever core.autocrlf of the Git that checks it out says; the tests and the checks read
 # the files with LF line ends (docs/features.md P283).
 * text=auto eol=lf
+# The command interpreter of Windows reads a batch file by its CRLF line ends, so each .cmd file keeps them (docs/features.md P284).
+*.cmd text eol=crlf
